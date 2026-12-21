@@ -30,14 +30,14 @@
     "@fontsource/barlow-condensed": "5.3.1",
     "@fontsource/jetbrains-mono": "5.3.1",
     "hls.js": "1.7.5",
-    "lucide": "1.90.0",
-    "remix": "3.4.0"
+    "lucide": "1.94.0",
+    "remix": "3.5.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
-    "@biomejs/biome": "2.6.10",
-    "@playwright/test": "1.66.0",
+    "@biomejs/biome": "2.6.11",
+    "@playwright/test": "1.66.1",
     "@types/bun": "1.4.5",
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   }
 }
