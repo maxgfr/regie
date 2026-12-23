@@ -154,6 +154,8 @@ export const en = {
   'library.searchPlaceholder': 'Channel, creator or tournament',
   'library.searching': 'Searching…',
   'library.noResults': 'No channel found for “{q}”.',
+  'library.twitchRefused':
+    'Twitch no longer lets anyone search without an account. Type the exact name of a Twitch channel and it shows up here.',
   'library.searchHint':
     'Search uses the public endpoints of Twitch and Kick, without an account. Twitch’s is unofficial and may stop working.',
   'library.youtube': 'YouTube has no search without an API key: search on YouTube, then paste the link here.',

@@ -158,6 +158,8 @@ export const fr: Record<MessageKey, string> = {
   'library.searchPlaceholder': 'Chaîne, créateur ou tournoi',
   'library.searching': 'Recherche…',
   'library.noResults': 'Aucune chaîne trouvée pour « {q} ».',
+  'library.twitchRefused':
+    'Twitch ne permet plus de chercher sans compte. Tapez le nom exact d’une chaîne Twitch et elle apparaît ici.',
   'library.searchHint':
     'La recherche passe par les endpoints publics de Twitch et Kick, sans compte. Celui de Twitch n’est pas officiel et peut cesser de marcher.',
   'library.youtube': 'YouTube n’a pas de recherche sans clé d’API : cherchez sur YouTube, puis collez le lien ici.',

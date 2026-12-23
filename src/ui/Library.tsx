@@ -190,6 +190,7 @@ export function LibrarySheet(handle: Handle<{ store: Store }>) {
   let query = ''
   let searched = ''
   let searching = false
+  let twitchRefused = false
   let results: Creator[] = []
   const status = new Map<string, Creator>()
   let presetName = ''
@@ -206,6 +207,7 @@ export function LibrarySheet(handle: Handle<{ store: Store }>) {
       results = []
       searched = ''
       searching = false
+      twitchRefused = false
       handle.update()
       return
     }
@@ -215,7 +217,8 @@ export function LibrarySheet(handle: Handle<{ store: Store }>) {
       controller = new AbortController()
       const found = await searchCreators(text.trim(), controller.signal)
       if (controller.signal.aborted) return
-      results = found.slice(0, 20)
+      results = found.creators.slice(0, 20)
+      twitchRefused = found.twitchRefused
       searched = text.trim()
       searching = false
       handle.update()
@@ -312,6 +315,11 @@ export function LibrarySheet(handle: Handle<{ store: Store }>) {
                 ]}
               />
             </form>
+            {twitchRefused && (
+              <p class="hint" role="status" style={{ margin: '0 0 10px' }}>
+                {t('library.twitchRefused')}
+              </p>
+            )}
             {searching && <p class="empty">{t('library.searching')}</p>}
             {!searching && searched && !results.length && (
               <p class="empty">{t('library.noResults', { q: searched })}</p>

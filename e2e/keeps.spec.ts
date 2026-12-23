@@ -308,3 +308,20 @@ test.describe('on a phone', () => {
     expect(Number.parseFloat(size)).toBeGreaterThanOrEqual(16)
   })
 })
+
+test('a Twitch channel is found by its name when Twitch refuses to search', async ({ page }) => {
+  await offline(page)
+  await page.route('https://gql.twitch.tv/**', (route) => {
+    const { variables } = route.request().postDataJSON() as { variables: { q?: string } }
+    if (variables.q === undefined) return route.fallback()
+    const errors = [{ message: 'failed integrity check', extensions: { code: 'IntegrityCheckFailed' } }]
+    const headers = { 'access-control-allow-origin': '*' }
+    return route.fulfill({ status: 200, headers, json: { errors, data: { searchFor: null } } })
+  })
+  await page.goto('/#s=kk.one')
+  await openLibrary(page, 'Find')
+  await page.getByLabel('Search Twitch and Kick channels').fill('ZeratoR')
+  await expect(page.getByText('Twitch no longer lets anyone search without an account.')).toBeVisible()
+  await page.getByRole('button', { name: 'Add zerator', exact: true }).click()
+  expect(await names(page)).toEqual(['one', 'zerator'])
+})

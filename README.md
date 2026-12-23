@@ -38,7 +38,7 @@ Built for the evening when a tournament runs on five channels at once: the main 
   - Favourites that go live show a notice with an Add key, can be added on their own, and can raise a system notification when Regie is in the background.
   - Ended streams are labelled offline. Players that don't start get a line check, a retry and a "click to start" label.
   - A Twitch player that Twitch paused because it couldn't see it (another window in front, full screen elsewhere) is started again once it can be seen.
-- **Find creators.** Search Twitch and Kick channels and see who's live, with their category and viewer count. Star favourites, add every live favourite in one click, and find recent streams again.
+- **Find creators.** Search Kick channels, find a Twitch one by its exact name, and see who's live, with their category and viewer count. Star favourites, add every live favourite in one click, and find recent streams again.
 - **The URL is the save file.** The whole setup lives in the address: copy it to share a multiview, or write one by hand:
   - `#shroud+xqc`: Twitch channels, separated by `+`.
   - `#shroud+yt.dQw4w9WgXcQ+kk.xqc&l=focus`: other platforms take a code (`yt.` YouTube video, `ytl.` YouTube live, `kk.` Kick, `kkv.` Kick replay, `twv.` Twitch VOD, `vm.` Vimeo, `dm.` Dailymotion, `v.` direct video link, `w.` any embeddable page).
@@ -187,7 +187,7 @@ There is no account, server or analytics. The page talks to:
 - Twitch's emote CDN;
 - your relay, only if you set one in the help sheet. The relay then talks to Twitch, YouTube and Kick (and to your `TWITCH_PROXY`, if set) for you.
 
-Twitch's GraphQL endpoint is undocumented. If it changes, search and live status stop working and the rest of Regie carries on.
+Twitch's GraphQL endpoint is undocumented. If it changes, live status stops working and the rest of Regie carries on. It already refuses to search without an account: Regie says so, and still finds a Twitch channel by its exact name.
 
 ## Development
 
