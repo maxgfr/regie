@@ -87,6 +87,32 @@ describe('computeLayout', () => {
     expect(placed.find((p) => p.main)?.id).toBe('t1')
   })
 
+  test('theater: every stream stays on a small wall', () => {
+    // A phone of 360 × 740, with a panel open and closed, upright and on its side.
+    for (const [width, height] of [
+      [344, 180],
+      [344, 280],
+      [344, 560],
+      [700, 200],
+    ] as const)
+      for (let n = 2; n <= 16; n++) {
+        const placed = computeLayout({
+          tiles: landscape(n),
+          width,
+          height,
+          mode: 'theater',
+          focusId: 't0',
+          gap: 8,
+          chrome: 28,
+        })
+        const small = placed.filter((p) => p.overlay)
+        for (const p of small) expect(inside(p, width, height)).toBe(true)
+        for (const p of small) expect(p.w).toBeGreaterThan(20)
+        for (let i = 0; i < small.length; i++)
+          for (let j = i + 1; j < small.length; j++) expect(overlaps(small[i] as Rect, small[j] as Rect)).toBe(false)
+      }
+  })
+
   test('portrait tiles keep their aspect inside landscape cells', () => {
     const tiles = [...landscape(2), { id: 'tt', aspect: 9 / 16 }]
     const placed = computeLayout({ tiles, width: 1920, height: 1080, mode: 'grid', focusId: null })

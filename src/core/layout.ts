@@ -176,11 +176,20 @@ export function computeLayout(input: LayoutInput): Placed[] {
 
   if (mode === 'theater' && !boost) {
     const main = fit(area, focus.aspect, chrome)
-    const pipW = Math.max(160, Math.min(width * 0.18, 360))
     const pipAspect = cellAspect(others)
-    const pipH = pipW / pipAspect + chrome
     const margin = 12
-    const perRow = Math.max(1, Math.floor((width - margin) / (pipW + margin)))
+    let pipW = Math.max(160, Math.min(width * 0.18, 360))
+    let perRow = Math.max(1, Math.floor((width - margin) / (pipW + margin)))
+    const rows = Math.ceil(others.length / perRow)
+    // Too many for the height (a phone with a panel open): as large as they can be with all of them on the wall.
+    if (rows * (pipW / pipAspect + chrome + margin) + margin > height) {
+      const grid = bestGrid(others.length, width - 2 * margin, height - 2 * margin, pipAspect, margin, chrome)
+      if (grid.cellW > 0) {
+        pipW = grid.cellW
+        perRow = grid.cols
+      }
+    }
+    const pipH = pipW / pipAspect + chrome
     return tiles.map((tile) => {
       if (tile === focus) return { id: tile.id, ...main, main: true, overlay: false }
       const index = others.indexOf(tile)
