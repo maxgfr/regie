@@ -340,11 +340,7 @@ export function App(handle: Handle<{ store: Store }>) {
           {ui.undo && (
             <div role="status" mix={undoStyle}>
               {t(ui.undo.text)}
-              <button
-                type="button"
-                data-tone="white"
-                mix={[keyStyle, on('click', () => store.undo())]}
-              >
+              <button type="button" data-tone="white" mix={[keyStyle, on('click', () => store.undo())]}>
                 <Icon icon={Undo2} /> {t('undo.action')}
               </button>
             </div>

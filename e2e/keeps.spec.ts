@@ -93,12 +93,14 @@ test.describe('nothing is lost', () => {
 
   test('a stream added just before a reload is still there', async ({ page }) => {
     await page.goto('/#s=kk.one')
+    // The new page is waited for: the one before the reload has both streams in any case.
+    const reloaded = page.waitForEvent('load')
     await page.evaluate(() => {
       ;(window as unknown as Regied).regie.add({ platform: 'kick', kind: 'live', id: 'two' })
-      location.reload()
+      setTimeout(() => location.reload(), 0)
     })
-    await page.waitForLoadState()
-    await expect.poll(() => names(page).catch(() => [])).toEqual(['one', 'two'])
+    await reloaded
+    expect(await names(page)).toEqual(['one', 'two'])
   })
 
   test('imported preferences survive the next change, and so does their reset', async ({ page }) => {
@@ -140,7 +142,8 @@ test.describe('nothing is lost', () => {
 
   test('a link that can’t be read is said where it can be seen', async ({ page }) => {
     await page.goto('/#s=kk.one')
-    await page.locator('#source-input').fill('not/a/link')
+    // Any https page can be shown, so only a page known to hold no video is refused.
+    await page.locator('#source-input').fill('https://www.youtube.com/feed/subscriptions')
     await page.locator('#source-input').press('Enter')
     await expect(page.getByText('Regie can’t play this link.')).toBeInViewport()
   })
@@ -188,8 +191,9 @@ test('the delays a link carries are given to the players', async ({ page }) => {
   await page.route('https://www.youtube.com/iframe_api', (route) =>
     route.fulfill({ status: 200, contentType: 'text/javascript', body: FAKE_YOUTUBE }),
   )
+  // The script of the players comes after the page: until then there is none.
   const times = () =>
-    page.evaluate(() => (window as unknown as { __players: { time: number }[] }).__players.map((p) => p.time))
+    page.evaluate(() => (window as unknown as { __players?: { time: number }[] }).__players?.map((p) => p.time) ?? [])
   await page.goto('/#s=ytl.jfKfPfyJRdk~d4.5+ytl.4xDzrJKXOOY')
   // Live: the delayed one goes back.
   await expect.poll(times).toEqual([95.5, 100])
@@ -201,9 +205,7 @@ test('the delays a link carries are given to the players', async ({ page }) => {
   await page.goto('about:blank')
   await page.goto('/#s=kk.one~d4.5')
   await expect(page.locator('[data-tile] iframe')).toHaveCount(1)
-  await expect
-    .poll(() => page.evaluate(() => (window as unknown as Regied).regie.session.tiles[0]?.delay))
-    .toBe(0)
+  await expect.poll(() => page.evaluate(() => (window as unknown as Regied).regie.session.tiles[0]?.delay)).toBe(0)
 })
 
 test.describe('from the keyboard', () => {
@@ -231,9 +233,7 @@ test.describe('from the keyboard', () => {
   test('a shortcut acts on the stream that has the focus', async ({ page }) => {
     await page.locator('[data-tile]').nth(1).getByRole('button', { name: 'Remove', exact: true }).focus()
     await page.keyboard.press('m')
-    const muted = await page.evaluate(() =>
-      (window as unknown as Regied).regie.session.tiles.map((tile) => tile.muted),
-    )
+    const muted = await page.evaluate(() => (window as unknown as Regied).regie.session.tiles.map((tile) => tile.muted))
     expect(muted).toEqual([false, true])
   })
 
