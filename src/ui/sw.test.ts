@@ -127,6 +127,31 @@ test('never leaves a new page with the files of the old one', async () => {
   expect((await b.load('./chunk-one.js')).text).toBe('code one')
 })
 
+test('an update cut short does not cost the copy an earlier worker kept', async () => {
+  const b = browser()
+  b.stores.set(
+    'regie-v3',
+    new Map([
+      [SCOPE, new Response(pageOf('one'))],
+      [`${SCOPE}chunk-one.js`, new Response('code one')],
+      [`${SCOPE}icon.svg`, new Response('<svg/>')],
+    ]),
+  )
+  b.publish('two')
+  b.network.files.delete(`${SCOPE}chunk-two.js`)
+  await b.install()
+  b.network.down = true
+  expect((await b.visit()).text).toBe(pageOf('one'))
+  expect((await b.load('./chunk-one.js')).text).toBe('code one')
+  expect((await b.load('./icon.svg')).text).toBe('<svg/>')
+  // Once the update is complete, the old copy goes.
+  b.network.down = false
+  b.publish('two')
+  await b.visit()
+  expect([...b.stores.keys()]).toEqual(['regie-v4'])
+  expect((await b.visit()).text).toBe(pageOf('two'))
+})
+
 test('a complete update is used, and the old files are let go', async () => {
   const b = browser()
   b.publish('one')

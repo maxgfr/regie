@@ -15,6 +15,19 @@ const isBundle = (url) => /\/chunk-[a-z0-9]+\.(js|css)$/.test(url)
 /** Font files never change either. */
 const isImmutable = (url) => isBundle(url) || url.endsWith('.woff2')
 
+/**
+ * What an earlier version of this worker kept, until this one has a page of its own: an update cut short must
+ * not cost the copy that works.
+ */
+async function earlier(url) {
+  for (const key of await caches.keys()) {
+    if (!key.startsWith(OURS) || key === CACHE) continue
+    const kept = await (await caches.open(key)).match(url)
+    if (kept) return kept
+  }
+  return undefined
+}
+
 /** Keeps a page with every file it names. Throws, and keeps nothing of it, when one is missing. */
 async function keep(response) {
   const cache = await caches.open(CACHE)
@@ -55,7 +68,7 @@ self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim(
 
 async function page(event) {
   const cache = await caches.open(CACHE)
-  const kept = await cache.match(SCOPE)
+  const kept = (await cache.match(SCOPE)) ?? (await earlier(SCOPE))
   const fresh = fetch(event.request).then(async (response) => {
     if (response.status >= 500 && kept) throw new Error(String(response.status))
     if (!response.ok) return response
@@ -74,7 +87,7 @@ async function page(event) {
 async function file(event) {
   const { request } = event
   const cache = await caches.open(CACHE)
-  const kept = await cache.match(request.url)
+  const kept = (await cache.match(request.url)) ?? (await earlier(request.url))
   if (kept && isImmutable(request.url)) return kept
   const fresh = fetch(request).then((response) => {
     if (response.ok) event.waitUntil(cache.put(request.url, response.clone()))
