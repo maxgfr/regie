@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://regie.maxgfr.fr/sitemap.xml

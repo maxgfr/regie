@@ -122,6 +122,7 @@ export const en = {
   'help.platformsText':
     'Twitch: volume, VOD seek, live latency. YouTube: volume and seek, live included. TikTok: mute and seek, videos only (TikTok LIVE opens in its own window). Kick and Dailymotion: mute only, by reloading the player. Vimeo: volume.',
   'help.language': 'Language',
+  'help.about': 'About Regie',
   'sessions.title': 'Setups',
   'sessions.save': 'Save',
   'sessions.name': 'Name',

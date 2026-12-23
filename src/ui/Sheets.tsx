@@ -63,6 +63,7 @@ export const sheetStyle = css({
     whiteSpace: 'nowrap',
   },
   '& .note': { marginTop: '10px', color: 'var(--dim)', fontSize: '13px' },
+  '& .note a': { color: 'inherit' },
   '& .languages': { display: 'flex', gap: '4px' },
   '& form': { display: 'flex', gap: '6px', marginBottom: '14px' },
   '& form input': {
@@ -307,6 +308,11 @@ export function HelpSheet(handle: Handle<{ store: Store }>) {
           </button>
         ))}
       </div>
+      <p class="note">
+        <a href={locale === 'fr' ? './about/fr/' : './about/'} target="_blank" rel="noopener">
+          {t('help.about')}
+        </a>
+      </p>
     </section>
   )
 }

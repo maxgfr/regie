@@ -10,8 +10,12 @@ const OURS = 'regie-'
 const PATIENCE = 3000
 
 const SCOPE = self.registration.scope
-/** A page of its own, not the app: it copies the data of the site's old address. */
-const MOVE = `${SCOPE}move.html`
+/**
+ * Not the app, so the network answers and nothing is kept: the page that copies the data of the site's old
+ * address, the about pages, and what search engines and link previews read.
+ */
+const APART = /^(?:about(?:\/.*)?|move\.html|robots\.txt|sitemap\.xml|og\.png)$/
+const isApart = (url) => APART.test(url.slice(SCOPE.length).split(/[?#]/)[0])
 /** Bundled files carry a content hash in their name: the same address never changes. */
 const isBundle = (url) => /\/chunk-[a-z0-9]+\.(js|css)$/.test(url)
 /** Font files never change either. */
@@ -38,7 +42,7 @@ async function keep(response) {
   if (before && (await before.text()) === html) return
   const files = [...html.matchAll(/\s(?:src|href)="([^"]+)"/g)]
     .map((match) => new URL(match[1], SCOPE).href)
-    .filter((url) => url.startsWith(SCOPE) && url !== SCOPE)
+    .filter((url) => url.startsWith(SCOPE) && url !== SCOPE && !isApart(url))
   await Promise.all(
     files.map(async (url) => {
       if (isImmutable(url) && (await cache.match(url))) return
@@ -103,6 +107,6 @@ async function file(event) {
 
 self.addEventListener('fetch', (event) => {
   const { request } = event
-  if (request.method !== 'GET' || !request.url.startsWith(SCOPE) || request.url.startsWith(MOVE)) return
+  if (request.method !== 'GET' || !request.url.startsWith(SCOPE) || isApart(request.url)) return
   event.respondWith(request.mode === 'navigate' ? page(event) : file(event))
 })

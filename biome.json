@@ -10,7 +10,8 @@
       "!playwright-report",
       "!test-results",
       "!.impeccable",
-      "!public/move.html"
+      "!public/move.html",
+      "!public/about"
     ]
   },
   "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 120 },

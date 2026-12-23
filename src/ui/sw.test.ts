@@ -164,6 +164,23 @@ test('a complete update is used, and the old files are let go', async () => {
   expect(kept).not.toContain(`${SCOPE}chunk-one.js`)
 })
 
+test('the about pages and what search engines read come from the network, and are not kept', async () => {
+  const b = browser()
+  b.publish('one')
+  // The real page names its about page and its own address: neither is a file it needs.
+  const page = readFileSync(new URL('../../index.html', import.meta.url), 'utf8')
+  for (const tag of [/<title>/g, /name="description"/g, /rel="canonical"/g, /"og:title"/g])
+    expect(page.match(tag)).toHaveLength(1)
+  const named = [...page.matchAll(/<(?:link rel="canonical"|a) [^>]*>/g)].map((match) => match[0]).join('')
+  expect(named).toContain('./about/')
+  b.network.files.set(SCOPE, pageOf('one') + named)
+  await b.install()
+  b.network.down = true
+  expect((await b.visit()).text).toBe(pageOf('one') + named)
+  for (const path of ['./about/', './about/fr/', './robots.txt', './sitemap.xml', './og.png'])
+    expect((await b.load(path)).handled).toBe(false)
+})
+
 test('the move page is neither answered by the app nor kept in its place', async () => {
   const b = browser()
   b.publish('one')

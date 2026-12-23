@@ -126,6 +126,7 @@ export const fr: Record<MessageKey, string> = {
   'help.platformsText':
     'Twitch : volume, avance dans les VOD, latence du direct. YouTube : volume et avance, direct compris. TikTok : son coupé ou non et avance, vidéos seulement (les lives TikTok s’ouvrent dans leur fenêtre). Kick et Dailymotion : son coupé seulement, en rechargeant le player. Vimeo : volume.',
   'help.language': 'Langue',
+  'help.about': 'À propos de Regie',
   'sessions.title': 'Configs',
   'sessions.save': 'Enregistrer',
   'sessions.name': 'Nom',

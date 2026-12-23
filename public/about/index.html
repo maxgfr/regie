@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>About Regie, a multi-stream viewer for Twitch and YouTube</title>
+<meta name="description" content="How to watch several live streams side by side with Regie: layouts, sound, delays between streams, chats, ads, and what each platform allows a page to do.">
+<link rel="canonical" href="https://regie.maxgfr.fr/about/">
+<link rel="alternate" hreflang="en" href="https://regie.maxgfr.fr/about/">
+<link rel="alternate" hreflang="fr" href="https://regie.maxgfr.fr/about/fr/">
+<link rel="alternate" hreflang="x-default" href="https://regie.maxgfr.fr/about/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Regie">
+<meta property="og:title" content="About Regie, a multi-stream viewer for Twitch and YouTube">
+<meta property="og:description" content="How to watch several live streams side by side with Regie: layouts, sound, delays between streams, chats, ads, and what each platform allows a page to do.">
+<meta property="og:url" content="https://regie.maxgfr.fr/about/">
+<meta property="og:image" content="https://regie.maxgfr.fr/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Regie","url":"https://regie.maxgfr.fr/","description":"How to watch several live streams side by side with Regie: layouts, sound, delays between streams, chats, ads, and what each platform allows a page to do.","image":"https://regie.maxgfr.fr/og.png","applicationCategory":"MultimediaApplication","operatingSystem":"Any","inLanguage":["en","fr"],"isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"sameAs":"https://github.com/maxgfr/regie","author":{"@type":"Person","name":"Maxime Golfier","url":"https://maxgfr.fr/"}}</script>
+<link rel="icon" href="../icon.svg">
+<style>
+:root{color-scheme:light dark;--accent:#c4261c;--bg:#fff;--fg:#17181c;--soft:#5a5d66;--line:#e3e4e8}
+@media (prefers-color-scheme:dark){:root{--accent:color-mix(in oklab,#c4261c 45%,#fff);--bg:#121317;--fg:#eceded;--soft:#a5a8b1;--line:#2b2d34}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:1.0625rem/1.6 system-ui,sans-serif}
+main,header,footer{max-width:42rem;margin:0 auto;padding:0 1.25rem}header{display:flex;align-items:center;gap:.75rem;padding-top:2rem}
+header img{width:2.5rem;height:2.5rem;border-radius:.5rem}header a.name{color:inherit;font-weight:600;text-decoration:none}header a.lang{margin-left:auto}
+h1{font-size:clamp(1.75rem,1.3rem + 2vw,2.5rem);line-height:1.15;letter-spacing:-.02em;margin:2.5rem 0 1rem;text-wrap:balance}
+h2{font-size:1.25rem;line-height:1.3;margin:2.5rem 0 .5rem}h3{font-size:1.0625rem;margin:1.25rem 0 .25rem}p{margin:.5rem 0;text-wrap:pretty}ul{padding-left:1.25rem}li{margin:.25rem 0}
+a{color:var(--accent);text-underline-offset:.2em}a:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:.25rem}
+a.open{display:inline-block;margin:1.25rem 0;padding:.75rem 1.25rem;border-radius:.625rem;background:var(--accent);color:var(--bg);font-weight:600;text-decoration:none}
+footer{margin-top:3rem;padding-top:1.25rem;padding-bottom:3rem;border-top:1px solid var(--line);color:var(--soft)}
+</style>
+</head>
+<body>
+<header><img src="../icon.svg" alt="" width="40" height="40"><a class="name" href="../">Regie</a><a class="lang" hreflang="fr" lang="fr" href="fr/">En français</a></header>
+<main>
+<h1>Several streams on one screen, without juggling tabs</h1>
+<p>Regie puts live streams and videos side by side on one page. It takes Twitch, YouTube, Kick, TikTok videos, Vimeo, Dailymotion and direct HLS or MP4 links. It was built for tournament evenings, when the main cast and four players stream the same match, each a few seconds apart.</p>
+<p>You do not need an account, neither with Regie nor with the platforms.</p>
+<p><a class="open" href="../">Open Regie</a></p>
+<h2>Building your wall</h2>
+<p>Paste links or type channel names. The page arranges the pictures to fill your screen, as an even grid, with one large stream and a strip of small ones, or with one stream full size and the others inset. Changing the layout does not reload the players.</p>
+<p>One stream is on air and has the sound. Press a number key to give the sound to another one, cut or crossfade between them, or keep the others audible at a lower volume.</p>
+<p>Your setup is written in the address of the page. Copy the address and a friend sees the same wall.</p>
+<h2>Delays and chats</h2>
+<p>Two streams of the same match are rarely in step. Mark the same moment on each of them, and Regie delays the ones that are ahead. This works for YouTube, recordings and direct videos. Twitch and Kick live players do not let a page delay them, so for those Regie shows the gap.</p>
+<p>The official chats open beside the wall. A merged Twitch chat can also put every channel in one column, held back so that a message never spoils what you have not seen yet.</p>
+<h2>What about ads?</h2>
+<p>Regie shows the official players, and their ads with them: a web page cannot remove those. Two optional tools can: a Chrome extension, and a small relay program you run on your own computer. Both are described in the project&#x27;s documentation.</p>
+<h2>Limits</h2>
+<ul>
+<li>TikTok live streams cannot be shown inside another site. They open in their own window.</li>
+<li>Kick and TikTok players can be muted, but their volume cannot be set.</li>
+<li>Twitch refuses to start a player that is very small or covered, and some channels want a click first.</li>
+<li>On a phone, the system stops the players when you leave the browser.</li>
+<li>Each stream uses bandwidth. Regie asks Twitch for a lower quality on small pictures, which helps a lot on an ordinary connection.</li>
+</ul>
+<h2>Your data</h2>
+<p>There is no tracking. Favourites, saved setups and settings are kept in your browser, and you can export them to a file. The players come from Twitch, YouTube and the others, so those sites know that you are watching, as on their own pages.</p>
+<h2>Questions</h2>
+<h3>How many streams can I watch at the same time?</h3>
+<p>Your connection and your computer set the limit. The number keys cover the first nine streams.</p>
+<h3>Can I follow my favourite channels?</h3>
+<p>Yes. Search Kick channels, or find a Twitch channel by its exact name, and add a star. Regie tells you when a favourite goes live.</p>
+<h3>Can I chat?</h3>
+<p>In the official chat of each stream, if you are signed in there. The merged Twitch chat is read-only.</p>
+<h3>Can I replay a match from several points of view?</h3>
+<p>Yes. Add the recordings, line them up, and play, pause or jump in all of them together.</p>
+</main>
+<footer>
+<p><a href="https://github.com/maxgfr/regie">Source code on GitHub</a>. Made by <a href="https://maxgfr.fr/">Maxime Golfier</a>.</p>
+<p>Other apps: <a href="https://stepcast.maxgfr.fr/">stepcast</a>, <a href="https://obscura.maxgfr.fr/">obscura</a>, <a href="https://bracketeer.maxgfr.fr/">Bracketeer</a>.</p>
+</footer>
+</body>
+</html>
