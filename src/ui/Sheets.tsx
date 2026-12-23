@@ -15,6 +15,7 @@ export const sheetStyle = css({
   padding: '18px 20px 20px',
   background: 'var(--panel)',
   borderLeft: '1px solid #000',
+  outline: 'none',
   '& header': { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' },
   '& h2': {
     margin: 0,
@@ -259,7 +260,7 @@ export function HelpSheet(handle: Handle<{ store: Store }>) {
     store.changed(false)
   }
   return () => (
-    <section role="dialog" aria-labelledby="help-title" mix={sheetStyle}>
+    <section role="dialog" tabIndex={-1} aria-labelledby="help-title" mix={sheetStyle}>
       <header>
         <h2 id="help-title">{t('help.title')}</h2>
         <button type="button" class="close" aria-label={t('help.close')} mix={on('click', close)}>

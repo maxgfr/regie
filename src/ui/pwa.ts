@@ -21,7 +21,8 @@ export function sharedSources(url: URL) {
     .join(' ')
     .split(/\s+/)
     .filter((word) => /^https?:\/\//.test(word))
-  return words.map(parseSource).filter((source) => source !== null)
+  // The same link often comes twice, as the address and inside the text.
+  return [...new Set(words)].map(parseSource).filter((source) => source !== null)
 }
 
 /** Install prompt, links shared to Regie from other apps, and launches into the open window. */

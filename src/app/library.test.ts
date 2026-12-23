@@ -1,0 +1,101 @@
+import { afterEach, beforeEach, expect, test } from 'bun:test'
+import { decodeSession } from '../core/session.ts'
+import type { Source } from '../core/types.ts'
+import * as library from './library.ts'
+
+const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+let saved: Map<string, string>
+let full: boolean
+
+const use = (descriptor: PropertyDescriptor) =>
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, ...descriptor })
+
+beforeEach(() => {
+  saved = new Map()
+  full = false
+  use({
+    value: {
+      getItem: (key: string) => saved.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        if (full) throw new DOMException('full', 'QuotaExceededError')
+        saved.set(key, value)
+      },
+      removeItem: (key: string) => void saved.delete(key),
+    },
+  })
+})
+afterEach(() => {
+  if (original) Object.defineProperty(globalThis, 'localStorage', original)
+  else Reflect.deleteProperty(globalThis, 'localStorage')
+})
+
+const backup = (extra: Record<string, unknown>) => ({ app: 'regie', version: 1, ...extra })
+const twitch = (id: string): Source => ({ platform: 'twitch', kind: 'live', id })
+
+test('every saved setup is kept, however many there are', () => {
+  for (let n = 1; n <= 60; n++) library.savePreset(`Setup ${n}`, `tw.channel_${n}`)
+  expect(library.presets()).toHaveLength(60)
+  expect(library.presets().at(-1)?.name).toBe('Setup 1')
+})
+
+test('importing a setup of the same name keeps both', () => {
+  library.savePreset('Finals', 'mine_a+mine_b')
+  library.importBackup(backup({ presets: [{ name: 'Finals', hash: 'theirs' }] }))
+  expect(library.presets().map((preset) => [preset.name, preset.hash])).toEqual([
+    ['Finals (2)', 'theirs'],
+    ['Finals', 'mine_a+mine_b'],
+  ])
+  // The same file again brings nothing new under that name.
+  library.importBackup(backup({ presets: [{ name: 'Finals', hash: 'mine_a+mine_b' }] }))
+  expect(library.presets()).toHaveLength(2)
+})
+
+test('a favourite Regie could not have saved is refused', () => {
+  const sources = [
+    { platform: 'iframe', kind: 'live', id: 'javascript:alert(1)' },
+    { platform: 'tiktok', kind: 'unembeddable', id: 'javascript:alert(1)' },
+    { platform: 'myspace', kind: 'live', id: 'tom' },
+    twitch('tarik'),
+  ]
+  library.importBackup(
+    backup({
+      favorites: sources.map((source) => ({ source, name: 'x' })),
+      recents: sources.map((source) => ({ source })),
+    }),
+  )
+  expect(library.favorites().map((favorite) => favorite.source)).toEqual([twitch('tarik')])
+  expect(library.recents()).toEqual([{ source: twitch('tarik'), name: '', at: 0 }])
+})
+
+test('a storage that refuses is reported, not taken for saved', () => {
+  full = true
+  expect(library.savePreset('Finals', 'tarik')).toBe(false)
+  expect(library.toggleFavorite(twitch('tarik'), 'tarik')).toBeNull()
+  expect(library.importBackup(backup({ favorites: [{ source: twitch('tarik'), name: 'tarik' }] }))).toBe('refused')
+})
+
+test('a browser that blocks the storage can still export and reset', () => {
+  use({
+    get: () => {
+      throw new DOMException('denied', 'SecurityError')
+    },
+  })
+  expect(library.exportBackup()).toMatchObject({ app: 'regie', favorites: [] })
+  expect(() => library.clearPreferences()).not.toThrow()
+})
+
+test('a cleared history comes back under what was watched since', () => {
+  library.rememberRecent(twitch('old_one'), 'old_one')
+  const cleared = library.recents()
+  library.clearRecents()
+  library.rememberRecent(twitch('new_one'), 'new_one')
+  library.restoreRecents(cleared)
+  expect(library.recents().map((recent) => recent.source.id)).toEqual(['new_one', 'old_one'])
+})
+
+test('resetting the preferences keeps the relay', () => {
+  library.saveRelay('http://localhost:7878', '')
+  library.savePreferences(decodeSession('#tarik&m=mix'))
+  library.clearPreferences()
+  expect(library.preferences()).toEqual({ relayUrl: 'http://localhost:7878', relayKey: '' })
+})

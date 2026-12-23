@@ -45,6 +45,7 @@ Built for the evening when a tournament runs on five channels at once: the main 
   - Options: `l=focus` or `l=theater` (layout), `f=1` (main monitor, counted from 0), `a=1` (stream with the sound), `m=mix` or `m=manual` (audio mode).
   - Named setups, favourites, history and your last settings stay in this browser.
   - Export everything to a JSON file and import it elsewhere.
+  - A stream removed, a wall cleared, a setup deleted or replaced by mistake: **Undo** brings it back for 15 seconds.
 - **Keyboard first.**
   - `1`–`9` put a stream on air, `⇧ 1`–`9` put it on the main monitor.
   - `L` changes the layout, `C` shows the chat, `B` opens the library, `F` goes full screen, `M` mutes, `T` switches cut / crossfade, `/` adds a stream, `?` shows help.

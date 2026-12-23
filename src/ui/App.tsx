@@ -1,4 +1,4 @@
-import { Power, ShieldBan, Timer, Volume2 } from 'lucide'
+import { Power, ShieldBan, Timer, Undo2, Volume2 } from 'lucide'
 import type { Handle } from 'remix/component'
 import { css, on, ref } from 'remix/component'
 import type { Store } from '../app/store.ts'
@@ -24,6 +24,20 @@ const appStyle = css({
   // Notices sit between the wall and the console, never over a player (Twitch won't autoplay a covered one).
   '& > .notices': { gridRow: 2, gridColumn: 1, display: 'grid', minWidth: 0 },
   '& > .console': { gridRow: 3, gridColumn: '1 / -1' },
+  // On a phone, panels open under the wall: beside it they would leave it no room.
+  '@media (max-width: 640px)': {
+    gridTemplateRows: 'minmax(0, 1fr) auto auto auto',
+    gridTemplateColumns: 'minmax(0, 1fr)',
+    '& > aside, & > [role="dialog"]': {
+      gridRow: 3,
+      gridColumn: 1,
+      width: '100%',
+      height: '46dvh',
+      borderLeft: 0,
+      borderTop: '1px solid #000',
+    },
+    '& > .console': { gridRow: 4, gridColumn: 1, flexWrap: 'nowrap' },
+  },
 })
 
 const bannerStyle = css({
@@ -125,6 +139,16 @@ const alertStyle = css({
   },
 })
 
+const undoStyle = css({
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: '12px',
+  padding: '5px 14px',
+  background: '#111315',
+  borderTop: '1px solid var(--amber)',
+})
+
 const toastStyle = css({
   padding: '7px 16px',
   background: '#e6e8e3',
@@ -193,6 +217,8 @@ export function App(handle: Handle<{ store: Store }>) {
   let input: HTMLInputElement | undefined
   let dropping = false
   let dragDepth = 0
+  let panel = false
+  let opener: Element | null = null
   store.addEventListener('change', () => handle.update(), { signal: handle.signal })
   installKeyboard(
     store,
@@ -227,6 +253,15 @@ export function App(handle: Handle<{ store: Store }>) {
   return () => {
     const { session, ui } = store
     const toast = ui.toast && isMessageKey(ui.toast) ? t(ui.toast) : ui.toast
+    // The keyboard goes into a panel that opens, and back to the key that opened it.
+    if (panel !== (ui.libraryOpen || ui.helpOpen)) {
+      panel = !panel
+      if (panel) opener = document.activeElement
+      handle.queueTask(() => {
+        if (panel) document.querySelector<HTMLElement>('[role="dialog"]')?.focus({ preventScroll: true })
+        else if (document.activeElement === document.body && opener instanceof HTMLElement) opener.focus()
+      })
+    }
     return (
       <div mix={[appStyle, root]}>
         <main class="wall">
@@ -302,6 +337,18 @@ export function App(handle: Handle<{ store: Store }>) {
             </div>
           ))}
           {ui.syncOpen && <SyncBar store={store} />}
+          {ui.undo && (
+            <div role="status" mix={undoStyle}>
+              {t(ui.undo.text)}
+              <button
+                type="button"
+                data-tone="white"
+                mix={[keyStyle, on('click', () => store.undo())]}
+              >
+                <Icon icon={Undo2} /> {t('undo.action')}
+              </button>
+            </div>
+          )}
           {toast && (
             <div role="status" mix={toastStyle}>
               {toast}

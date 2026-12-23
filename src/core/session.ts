@@ -52,10 +52,18 @@ export function defaultSession(): Session {
 /** Twitch logins: letters, digits and underscores, never a dot (so they can't be read as a code). */
 const TWITCH_LOGIN = /^[A-Za-z0-9_]{2,25}$/
 
+/** A tile of the address: its source, then its settings (`encodeTile`). Only the end counts: a link may hold a `~`. */
+const TILE_FLAGS = /^(.*?)((?:~(?:m|[vda]-?\d+(?:\.\d+)?))*)$/
+
 export function encodeSource(source: Source): string {
   if (source.platform === 'twitch' && source.kind === 'live' && TWITCH_LOGIN.test(source.id)) return source.id
   const code = CODES.find(([, platform, kind]) => platform === source.platform && kind === source.kind)?.[0] ?? 'w'
-  return `${code}.${source.id}${source.start ? `@${Math.floor(source.start)}` : ''}`
+  // An address that ends like a start time or a tile setting, or holds what looks like the next source of an
+  // older link, is written so that it isn't read as one.
+  const tilde = TILE_FLAGS.exec(source.id)?.[2] ? source.id.replaceAll('~', '%7E') : source.id
+  const id = tilde.replace(/\|(?=[a-z]{1,3}\.)/g, '%7C')
+  const start = Math.floor(source.start ?? 0)
+  return `${code}.${id}${start || /@\d+$/.test(id) ? `@${start}` : ''}`
 }
 
 export function decodeSource(text: string): Source | null {
@@ -74,9 +82,9 @@ export function decodeSource(text: string): Source | null {
     start = Number(rest.slice(at + 1)) || undefined
     rest = rest.slice(0, at)
   }
-  if ((platform === 'video' || platform === 'iframe' || kind === 'unembeddable') && !/^https:\/\//.test(rest)) {
-    return null
-  }
+  // A video may come from this computer or its network, over plain http (`parseSource`).
+  if (platform === 'video' && !/^https?:\/\//.test(rest)) return null
+  if ((platform === 'iframe' || kind === 'unembeddable') && !/^https:\/\//.test(rest)) return null
   return start ? { platform, kind, id: rest, start } : { platform, kind, id: rest }
 }
 
@@ -136,13 +144,16 @@ export function decodeSession(hash: string, base: Session = defaultSession()): S
   const first = query.split('&')[0] ?? ''
   if (first && !first.includes('=')) query = `s=${query}`
   const params = new URLSearchParams(query)
-  // `+` reads as a space; `|` is the separator of older links. An encoded `%2B` stays a `+` inside an id.
-  for (const part of (params.get('s') ?? '')
-    .split(/[|\s]+/)
+  const sources = params.get('s') ?? ''
+  // `+` reads as a space; `|` is the separator of older links, always followed by a code: another `|` belongs
+  // to a web address. An encoded `%2B` stays a `+` inside an id.
+  for (const part of sources
+    .split(sources.includes('://') ? /\s+|\|(?=[a-z]{1,3}\.)/ : /[|\s]+/)
     .filter(Boolean)
     .slice(0, 16)) {
-    const [head, ...flags] = part.split('~')
-    const source = decodeSource(head ?? '')
+    const [, head = '', settings = ''] = TILE_FLAGS.exec(part) ?? []
+    const flags = settings.split('~').slice(1)
+    const source = decodeSource(head)
     if (!source) continue
     const tile = newTile(source)
     for (const flag of flags) {

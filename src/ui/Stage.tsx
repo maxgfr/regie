@@ -440,6 +440,8 @@ function TileView(handle: Handle<TileProps>) {
           tileStyle,
           keep,
           on('pointerenter', () => store.select(id)),
+          // With the Tab key too, so M, F and Alt act on the stream whose key has the focus.
+          on('focusin', () => store.select(id)),
           on('dragover', (event) => {
             if (!handle.props.dragging() || handle.props.dragging() === id) return
             event.preventDefault()

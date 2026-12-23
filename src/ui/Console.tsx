@@ -78,19 +78,6 @@ const inputStyle = css({
   '& input:focus-visible': { outlineOffset: '0' },
 })
 
-const errorStyle = css({
-  position: 'absolute',
-  bottom: 'calc(100% + 6px)',
-  left: '14px',
-  maxWidth: '420px',
-  padding: '8px 12px',
-  borderRadius: '4px',
-  background: '#2a1210',
-  color: '#ffd9d6',
-  fontSize: '14px',
-  boxShadow: '0 4px 16px rgba(0,0,0,0.6)',
-})
-
 export function Console(handle: Handle<{ store: Store; inputRef: (node: HTMLInputElement) => void }>) {
   const { store } = handle.props
   let draft = ''
@@ -113,6 +100,8 @@ export function Console(handle: Handle<{ store: Store; inputRef: (node: HTMLInpu
     if (!lines.length) return
     if (sources.some((source) => !source)) {
       invalid = true
+      // Said with the other notices: above this field it would be cut off by the console, or cover a player.
+      store.toast('input.invalid')
       handle.update()
       return
     }
@@ -139,12 +128,7 @@ export function Console(handle: Handle<{ store: Store; inputRef: (node: HTMLInpu
       ['manual', t('console.manual')],
     ]
     return (
-      <section class="console" aria-label={t('console.label')} style={{ position: 'relative' }} mix={consoleStyle}>
-        {invalid && (
-          <p role="alert" mix={errorStyle}>
-            {t('input.invalid')}
-          </p>
-        )}
+      <section class="console" aria-label={t('console.label')} mix={consoleStyle}>
         <div mix={groupStyle}>
           <label class="silk" for="source-input">
             {t('input.label')}

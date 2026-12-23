@@ -107,6 +107,15 @@
   }
 }
 
+/* iOS zooms the page into a field smaller than this, and never back out. Unlayered, for the same reason as below. */
+@media (pointer: coarse) {
+  input:not([type="range"], [type="checkbox"], [type="file"]),
+  select {
+    /* biome-ignore lint/complexity/noImportantStyles: the generated component styles name their field, so they weigh more */
+    font-size: 16px !important;
+  }
+}
+
 /* A monitor in full screen shows only its picture. Unlayered, so it wins over the generated component styles. */
 [data-tile]:fullscreen > footer {
   display: none;

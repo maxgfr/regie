@@ -222,6 +222,41 @@ describe('session', () => {
     expect(encodeSession(old)).not.toMatch(/(^|&)(as|ar)=/)
   })
 
+  test('any address of a web page or a video comes back whole after a reload', () => {
+    const ids = [
+      'https://example.com/~v2/live',
+      'https://example.com/live~m',
+      'https://example.com/a|b?x=1',
+      'https://example.com/a|tw.b',
+      'https://www.tiktok.com/@1234',
+      'https://example.com/a+b?c=d&e=f#g',
+    ]
+    for (const id of ids) {
+      const session = defaultSession()
+      const page = newTile({ platform: 'iframe', kind: 'live', id })
+      page.volume = 0.5
+      session.tiles = [page, newTile({ platform: 'video', kind: 'vod', id, start: 90 })]
+      const [first, second] = decodeSession(`#${encodeSession(session)}`).tiles
+      // A `~` or a `|` that would be read as something else is written `%7E` or `%7C`: the same address.
+      const same = (read = '') => read.replaceAll('%7E', '~').replaceAll('%7C', '|')
+      expect(same(first?.source.id)).toBe(id)
+      expect(first?.volume).toBe(0.5)
+      expect(first?.source.start).toBeUndefined()
+      expect(same(second?.source.id)).toBe(id)
+      expect(second?.source.start).toBe(90)
+    }
+  })
+
+  test('a video of this network, over plain http, is still there after a reload', () => {
+    const session = defaultSession()
+    session.tiles = [newTile({ platform: 'video', kind: 'vod', id: 'http://192.168.1.20/match.mp4' })]
+    expect(decodeSession(`#${encodeSession(session)}`).tiles.map((t) => t.source)).toEqual(
+      session.tiles.map((t) => t.source),
+    )
+    // A page embedded over plain http stays refused.
+    expect(decodeSession('#s=w.http://example.com/').tiles).toEqual([])
+  })
+
   test('garbage is ignored', () => {
     const decoded = decodeSession('#s=zz.foo|v.javascript:alert(1)|tw.ok&l=nope&v=9')
     expect(decoded.tiles.map((t) => t.source.id)).toEqual(['ok'])

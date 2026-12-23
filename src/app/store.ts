@@ -25,6 +25,7 @@ import {
 import { decodeSession, defaultSession, encodeSession, newTile } from '../core/session.ts'
 import { chatHold, planSync } from '../core/sync.ts'
 import type { AudioMode, Capabilities, LayoutMode, Session, Source, Tile } from '../core/types.ts'
+import type { MessageKey } from '../i18n/index.ts'
 import { type Creator, kickChannel, twitchChannels } from '../platforms/directory.ts'
 import { extension, extensionHealth } from '../platforms/extension.ts'
 import { capabilities, sourceName } from '../platforms/parse.ts'
@@ -86,6 +87,8 @@ const IDLE_AFTER_MS = 3000
 const RESUME_EVERY_MS = 5000
 const MAX_CHAT = 400
 const FADE_MS = 600
+/** How long what was just removed can be put back. */
+const UNDO_MS = 15_000
 /** At startup, how long players the relay could take wait for its first answer before mounting their embed. */
 const RELAY_WAIT_MS = 1500
 /** How often an unreachable relay (or a missing extension) is asked again. */
@@ -122,6 +125,8 @@ export class Store extends TypedEventTarget<Events> {
     /** Favourites that just went live and aren't on the wall. */
     liveAlerts: [] as Creator[],
     toast: null as string | null,
+    /** What was just removed, and how to put it back. */
+    undo: null as { text: MessageKey; run: () => void } | null,
   }
   /**
    * The viewer's own relay (`bun run relay`), saved in this browser only: where it is and whether it answers.
@@ -148,6 +153,7 @@ export class Store extends TypedEventTarget<Events> {
   #lastHash = ''
   #hashTimer: ReturnType<typeof setTimeout> | undefined
   #toastTimer: ReturnType<typeof setTimeout> | undefined
+  #undoTimer: ReturnType<typeof setTimeout> | undefined
   #host = location.hostname || 'localhost'
 
   constructor() {
@@ -191,7 +197,11 @@ export class Store extends TypedEventTarget<Events> {
     }
     for (const type of ['pointerdown', 'keydown'] as const) window.addEventListener(type, unlock, { capture: true })
     // A click inside a player iframe also activates the page.
-    window.addEventListener('blur', () => setTimeout(unlock, 50))
+    window.addEventListener('blur', () => {
+      setTimeout(unlock, 50)
+      // Alt+Tab: the key is let go in another window, which this page is never told.
+      this.listen(null)
+    })
     document.addEventListener('visibilitychange', () => {
       clearTimeout(this.#wakeTimer)
       if (!document.hidden) this.#wakeTimer = setTimeout(() => this.#wake(), WAKE_AFTER_MS)
@@ -218,8 +228,11 @@ export class Store extends TypedEventTarget<Events> {
     return base
   }
 
-  /** Favourites known to be live, to notice the ones that just started. Null until the first check. */
-  #liveFavorites: Set<string> | null = null
+  /**
+   * Whether each favourite was live when last heard of, to notice the ones that just started. One never heard
+   * of (first check, just starred) or that didn't answer this time isn't news.
+   */
+  #favoriteLive = new Map<string, boolean>()
 
   /**
    * Watches favourites: one that goes live is added to the wall (when "auto-add" is on) or offered in a notice,
@@ -233,21 +246,23 @@ export class Store extends TypedEventTarget<Events> {
       .map((f) => f.source.id)
       .slice(0, 8)
     const [found, kicks] = await Promise.all([twitchChannels(twitch), Promise.all(kick.map((id) => kickChannel(id)))])
-    const live = [...found, ...kicks].filter((creator): creator is Creator => Boolean(creator?.live))
-    const keys = new Set(live.map((creator) => `${creator.platform}:${creator.id}`))
-    const previous = this.#liveFavorites
-    this.#liveFavorites = keys
-    if (!previous) return
     const onWall = (creator: Creator) =>
       this.session.tiles.some((tile) => tile.source.platform === creator.platform && tile.source.id === creator.id)
-    const started = live.filter((creator) => !previous.has(`${creator.platform}:${creator.id}`) && !onWall(creator))
+    const started = [...found, ...kicks].filter((creator): creator is Creator => {
+      if (!creator) return false
+      const key = `${creator.platform}:${creator.id}`
+      const wasOff = this.#favoriteLive.get(key) === false
+      this.#favoriteLive.set(key, creator.live)
+      return creator.live && wasOff && !onWall(creator)
+    })
     if (!started.length) return
     for (const creator of started) {
       if (this.session.autoAdd && this.session.tiles.length < 16) {
         this.add({ platform: creator.platform, kind: 'live', id: creator.id })
         this.toast(`● ${creator.name}`)
       } else {
-        this.ui.liveAlerts = [creator, ...this.ui.liveAlerts.filter((c) => c.id !== creator.id)].slice(0, 3)
+        const others = this.ui.liveAlerts.filter((c) => c.id !== creator.id || c.platform !== creator.platform)
+        this.ui.liveAlerts = [creator, ...others].slice(0, 3)
       }
       if (document.hidden && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
         try {
@@ -297,6 +312,15 @@ export class Store extends TypedEventTarget<Events> {
   }
 
   loadHash(hash: string) {
+    this.#open(decodeSession(hash, this.#base()))
+    this.#lastHash = encodeSession(this.session)
+    this.changed(false)
+    this.refreshInfo()
+  }
+
+  /** Replaces the whole wall: every player starts again. */
+  #open(session: Session) {
+    this.#dropUndo()
     for (const id of [...this.players.keys()]) this.#detach(id)
     this.#containers.clear()
     this.#fits.clear()
@@ -304,16 +328,21 @@ export class Store extends TypedEventTarget<Events> {
     this.#blocked.clear()
     this.#relayFailed.clear()
     this.#deferred.clear()
+    this.#lateDelays.clear()
     this.#warmQueue = []
     this.ui.warmup = null
-    this.session = decodeSession(hash, this.#base())
-    this.domOrder = this.session.tiles.map((tile) => tile.id)
+    this.ui.takeover = null
+    this.ui.listenId = null
+    this.ui.syncOpen = false
+    this.chatLog = []
+    this.#pending = []
+    this.session = session
+    this.domOrder = session.tiles.map((tile) => tile.id)
     this.runtime.clear()
-    for (const tile of this.session.tiles) this.runtime.set(tile.id, this.#newRuntime(tile))
-    this.#lastHash = encodeSession(this.session)
+    for (const tile of session.tiles) this.runtime.set(tile.id, this.#newRuntime(tile))
+    if (session.tiles.some((tile) => tile.delay)) for (const tile of session.tiles) this.#lateDelays.add(tile.id)
+    if (this.ui.chatTab !== 'merged' && !this.tile(this.ui.chatTab)) this.ui.chatTab = 'merged'
     this.#syncChat()
-    this.changed(false)
-    this.refreshInfo()
   }
 
   #newRuntime(tile: Tile): TileRuntime {
@@ -345,13 +374,52 @@ export class Store extends TypedEventTarget<Events> {
     this.#emit('change')
     if (!persist) return
     clearTimeout(this.#hashTimer)
-    this.#hashTimer = setTimeout(() => {
-      const hash = encodeSession(this.session)
-      if (hash === this.#lastHash) return
-      this.#lastHash = hash
-      history.replaceState(null, '', hash ? `#${hash}` : location.pathname + location.search)
-      library.savePreferences(this.session)
-    }, 250)
+    this.#hashTimer = setTimeout(() => this.#save(), 250)
+  }
+
+  /** `changed`, saved at once: a page closed or reloaded right after keeps its streams. */
+  #changedNow() {
+    this.changed()
+    this.#save()
+  }
+
+  #save() {
+    clearTimeout(this.#hashTimer)
+    const hash = encodeSession(this.session)
+    if (hash === this.#lastHash) return
+    this.#lastHash = hash
+    history.replaceState(null, '', hash ? `#${hash}` : location.pathname + location.search)
+    library.savePreferences(this.session)
+  }
+
+  /** Offers to put back what was just removed, until the wall changes again. */
+  #offerUndo(text: MessageKey, run: () => void) {
+    this.ui.undo = { text, run }
+    clearTimeout(this.#undoTimer)
+    this.#undoTimer = setTimeout(() => {
+      this.ui.undo = null
+      this.#emit('change')
+    }, UNDO_MS)
+    this.#emit('change')
+  }
+
+  #dropUndo() {
+    this.ui.undo = null
+    clearTimeout(this.#undoTimer)
+  }
+
+  undo() {
+    const run = this.ui.undo?.run
+    this.#dropUndo()
+    run?.()
+    this.#emit('change')
+  }
+
+  /** Puts a whole wall back, with its settings. */
+  #restore(session: Session) {
+    this.#open(session)
+    this.#changedNow()
+    this.refreshInfo()
   }
 
   toast(message: string) {
@@ -418,6 +486,7 @@ export class Store extends TypedEventTarget<Events> {
             this.#resend.add(id)
             if (!runtime.played && this.ui.warmup?.id === id) setTimeout(() => this.#nextWarmup(id), 1200)
             runtime.played = true
+            if (this.#lateDelays.delete(id)) setTimeout(() => this.#delayPlayer(id), 0)
           }
           // Playing or paused, the mix may change: a player that plays again gets its sound sent again.
           if (state === 'playing' || (state === 'paused' && runtime.played)) this.changed(false)
@@ -549,6 +618,25 @@ export class Store extends TypedEventTarget<Events> {
     this.changed()
   }
 
+  /** Tiles whose delay comes from the address: their player still has to be held back by it. */
+  #lateDelays = new Set<string>()
+
+  /**
+   * A player starts at the live edge, or at its start time: the delay the address carries is given to it once
+   * it plays. A replay can't go before its start, so the others are moved forward instead.
+   */
+  #delayPlayer(id: string) {
+    const tile = this.tile(id)
+    if (!tile) return
+    const replays = this.session.tiles.filter((other) => other.source.kind !== 'live')
+    const shift = tile.source.kind === 'live' ? -tile.delay : Math.max(...replays.map((t) => t.delay)) - tile.delay
+    if (shift === 0) return
+    const moved = this.caps(tile).seek && safely(() => this.players.get(id)?.seekBy(shift))
+    // Not held back after all (an official player at its live edge): don't say so.
+    if (!moved) tile.delay = 0
+    this.changed(false)
+  }
+
   /** Destroys a tile's player and mounts a fresh one in the same container: the tile's node never moves. */
   #remount(id: string) {
     const container = this.#containers.get(id)
@@ -559,9 +647,9 @@ export class Store extends TypedEventTarget<Events> {
     runtime.retried = false
     runtime.latency = undefined
     runtime.state = 'loading'
-    // A fresh player starts where its platform starts it: Regie's delay is gone.
+    // A fresh player starts where its platform starts it: Regie's delay is gone, unless it was still to come.
     const tile = this.tile(id)
-    if (tile) tile.delay = 0
+    if (tile && !this.#lateDelays.has(id)) tile.delay = 0
     this.attach(id, container)
     // A small monitor needs its line check again to start (Twitch only autoplays large players).
     if (this.#small.has(id)) this.warmUp(id)
@@ -840,6 +928,7 @@ export class Store extends TypedEventTarget<Events> {
     this.#containers.delete(id)
     this.#relayFailed.delete(id)
     this.#deferred.delete(id)
+    this.#lateDelays.delete(id)
     this.#fits.delete(id)
     this.#unfitted.delete(id)
     this.#qualityChoice.delete(id)
@@ -862,6 +951,8 @@ export class Store extends TypedEventTarget<Events> {
       this.toast('toast.full')
       return
     }
+    this.#dropUndo()
+    this.ui.liveAlerts = this.ui.liveAlerts.filter((c) => c.id !== source.id || c.platform !== source.platform)
     const tile = newTile(source)
     this.session.tiles.push(tile)
     this.domOrder.push(tile.id)
@@ -872,7 +963,7 @@ export class Store extends TypedEventTarget<Events> {
     this.ui.selectedId = tile.id
     library.rememberRecent(source, sourceName(source))
     this.#syncChat()
-    this.changed()
+    this.#changedNow()
     if (source.kind === 'live' && (source.platform === 'twitch' || source.platform === 'kick')) this.refreshInfo()
   }
 
@@ -881,6 +972,10 @@ export class Store extends TypedEventTarget<Events> {
   }
 
   remove(id: string) {
+    const index = this.session.tiles.findIndex((tile) => tile.id === id)
+    const removed = this.session.tiles[index]
+    if (!removed) return
+    const { focusId, audioId } = this.session
     this.#detach(id)
     this.#forget(id)
     this.#warmQueue = this.#warmQueue.filter((other) => other !== id)
@@ -893,25 +988,32 @@ export class Store extends TypedEventTarget<Events> {
     if (this.session.audioId === id) this.session.audioId = first
     if (this.ui.selectedId === id) this.ui.selectedId = null
     this.#syncChat()
-    this.changed()
+    this.#changedNow()
+    this.#offerUndo('undo.removed', () => {
+      if (this.session.tiles.length >= 16) {
+        this.toast('toast.full')
+        return
+      }
+      // A new player: a live one gets its delay again, a replay starts over.
+      if (removed.delay && removed.source.kind === 'live') this.#lateDelays.add(id)
+      else removed.delay = 0
+      this.session.tiles.splice(index, 0, removed)
+      // Last in the page, wherever it goes on the wall: moving the other players would reload them.
+      this.domOrder.push(id)
+      this.runtime.set(id, this.#newRuntime(removed))
+      if (focusId === id) this.session.focusId = id
+      if (audioId === id) this.session.audioId = id
+      this.#syncChat()
+      this.#changedNow()
+      this.refreshInfo()
+    })
   }
 
   clear() {
-    for (const id of [...this.players.keys()]) this.#detach(id)
-    this.#containers.clear()
-    this.#fits.clear()
-    this.#unfitted.clear()
-    this.#blocked.clear()
-    this.#relayFailed.clear()
-    this.#deferred.clear()
-    this.#warmQueue = []
-    this.ui.warmup = null
-    this.session = { ...this.#base(), master: this.session.master }
-    this.domOrder = []
-    this.runtime.clear()
-    this.chatLog = []
-    this.#syncChat()
-    this.changed()
+    const cleared = this.session
+    this.#open({ ...this.#base(), master: cleared.master })
+    this.#changedNow()
+    if (cleared.tiles.length) this.#offerUndo('undo.cleared', () => this.#restore(cleared))
   }
 
   /** Swaps two tiles in the layout. The DOM order stays the same, so neither player reloads. */
@@ -921,7 +1023,7 @@ export class Store extends TypedEventTarget<Events> {
     const j = tiles.findIndex((tile) => tile.id === b)
     if (i < 0 || j < 0 || i === j) return
     ;[tiles[i], tiles[j]] = [tiles[j] as Tile, tiles[i] as Tile]
-    this.changed()
+    this.#changedNow()
   }
 
   // ----- program / main -----
@@ -1433,19 +1535,42 @@ export class Store extends TypedEventTarget<Events> {
   savePreset(name: string) {
     const clean = name.trim().slice(0, 60)
     if (!clean || !this.session.tiles.length) return
-    library.savePreset(clean, encodeSession(this.session))
-    this.toast('toast.saved')
+    this.#dropUndo()
+    const hash = encodeSession(this.session)
+    const old = library.presets().find((preset) => preset.name === clean && preset.hash !== hash)
+    const saved = library.savePreset(clean, hash)
+    this.toast(saved ? 'toast.saved' : 'toast.notSaved')
+    if (saved && old) this.#offerUndo('undo.overwritten', () => library.savePreset(old.name, old.hash))
   }
 
   deletePreset(name: string) {
+    const deleted = library.presets().find((preset) => preset.name === name)
     library.deletePreset(name)
     this.#emit('change')
+    if (deleted) this.#offerUndo('undo.preset', () => library.savePreset(deleted.name, deleted.hash))
   }
 
   openPreset(hash: string) {
+    const replaced = this.session
     this.loadHash(hash)
     this.ui.libraryOpen = false
     this.#lastHash = ''
+    this.#changedNow()
+    if (replaced.tiles.length) this.#offerUndo('undo.replaced', () => this.#restore(replaced))
+  }
+
+  clearRecents() {
+    const cleared = library.recents()
+    library.clearRecents()
+    this.#offerUndo('undo.history', () => library.restoreRecents(cleared))
+  }
+
+  /** The preferences saved in this browser were replaced or forgotten: the wall follows, and keeps its streams. */
+  loadPreferences() {
+    const { tiles, layout, focusId, audioId, master } = this.session
+    this.session = { ...this.#base(), tiles, layout, focusId, audioId, master }
+    if (!this.session.liveChat) this.chatLog = []
+    this.#syncChat()
     this.changed()
   }
 
@@ -1459,12 +1584,16 @@ export class Store extends TypedEventTarget<Events> {
   toggleFavorite(id: string) {
     const tile = this.tile(id)
     if (!tile) return
-    const added = library.toggleFavorite(tile.source, this.label(id))
-    this.toast(added ? 'toast.favorite' : 'toast.unfavorite')
+    this.sayFavorite(library.toggleFavorite(tile.source, this.label(id)))
+  }
+
+  /** Says what a star did (`library.toggleFavorite`). */
+  sayFavorite(added: boolean | null) {
+    this.toast(added === null ? 'toast.notSaved' : added ? 'toast.favorite' : 'toast.unfavorite')
   }
 
   async copyLink() {
-    clearTimeout(this.#hashTimer)
+    this.#save()
     const hash = encodeSession(this.session)
     const url = `${location.origin}${location.pathname}${hash ? `#${hash}` : ''}`
     try {

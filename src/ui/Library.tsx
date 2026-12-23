@@ -157,7 +157,9 @@ function CreatorRow(
             aria-label={favorite ? t('library.unfavorite', { name }) : t('library.favorite', { name })}
             title={favorite ? t('library.unfavorite', { name }) : t('library.favorite', { name })}
             mix={on('click', () => {
-              library.toggleFavorite(source, creator?.name ?? name)
+              const added = library.toggleFavorite(source, creator?.name ?? name)
+              // The star shows it; only a refusal needs saying.
+              if (added === null) store.sayFavorite(added)
               onChange(true)
             })}
           >
@@ -265,7 +267,7 @@ export function LibrarySheet(handle: Handle<{ store: Store }>) {
     }
 
     return (
-      <section role="dialog" aria-labelledby="library-title" mix={[sheetStyle, libraryStyle]}>
+      <section role="dialog" tabIndex={-1} aria-labelledby="library-title" mix={[sheetStyle, libraryStyle]}>
         <header>
           <h2 id="library-title">{t('library.title')}</h2>
           <button type="button" class="close" aria-label={t('help.close')} mix={on('click', close)}>
@@ -438,7 +440,7 @@ export function LibrarySheet(handle: Handle<{ store: Store }>) {
                     mix={[
                       keyStyle,
                       on('click', () => {
-                        library.clearRecents()
+                        store.clearRecents()
                         handle.update()
                       }),
                     ]}
@@ -542,8 +544,12 @@ export function LibrarySheet(handle: Handle<{ store: Store }>) {
                     if (!file) return
                     try {
                       const count = library.importBackup(JSON.parse(await file.text()))
-                      store.loadRelaySettings()
-                      store.toast(count === null ? 'toast.importFailed' : t('toast.imported', { n: count }))
+                      if (count === null) store.toast('toast.importFailed')
+                      else {
+                        store.loadRelaySettings()
+                        store.loadPreferences()
+                        store.toast(count === 'refused' ? 'toast.notSaved' : t('toast.imported', { n: count }))
+                      }
                     } catch {
                       store.toast('toast.importFailed')
                     }
@@ -563,6 +569,7 @@ export function LibrarySheet(handle: Handle<{ store: Store }>) {
                   keyStyle,
                   on('click', () => {
                     library.clearPreferences()
+                    store.loadPreferences()
                     store.toast('toast.prefsReset')
                   }),
                 ]}

@@ -1,4 +1,6 @@
+import { decodeSource, encodeSource } from '../core/session.ts'
 import type { AudioMode, Session, Source } from '../core/types.ts'
+import { savedLocale, saveLocale } from '../i18n/index.ts'
 
 /**
  * What Regie keeps in this browser, and nowhere else: favourite channels, recently watched sources,
@@ -56,7 +58,6 @@ const KEYS = {
   recents: 'regie:recents',
   presets: 'regie:presets',
   preferences: 'regie:preferences',
-  locale: 'regie:locale',
 }
 
 const MAX_RECENTS = 40
@@ -70,46 +71,52 @@ function read<T>(key: string, fallback: T): T {
   }
 }
 
-function write(key: string, value: unknown) {
+function readList<T>(key: string): T[] {
+  const list = read<unknown>(key, [])
+  return Array.isArray(list) ? list : []
+}
+
+/** Storage full or disabled: the session still works, it just isn't remembered. Returns whether it is. */
+function write(key: string, value: unknown): boolean {
   try {
     localStorage.setItem(key, JSON.stringify(value))
+    return true
   } catch {
-    // Storage full or disabled: the session still works, it just isn't remembered.
+    return false
   }
 }
 
 const sameSource = (a: Source, b: Source) => a.platform === b.platform && a.kind === b.kind && a.id === b.id
 
+/** A source Regie could have saved: an imported file may hold anything, a `javascript:` address included. */
 function isSource(value: unknown): value is Source {
   const source = value as Source
-  return (
-    Boolean(source) &&
-    typeof source.platform === 'string' &&
-    typeof source.kind === 'string' &&
-    typeof source.id === 'string'
-  )
+  if (!source || typeof source.id !== 'string') return false
+  const read = decodeSource(encodeSource({ platform: source.platform, kind: source.kind, id: source.id }))
+  return read?.platform === source.platform && read.kind === source.kind
 }
 
 export function favorites(): Favorite[] {
-  return read<Favorite[]>(KEYS.favorites, []).filter((f) => isSource(f?.source))
+  return readList<Favorite>(KEYS.favorites).filter((f) => isSource(f?.source))
 }
 
 export function isFavorite(source: Source): boolean {
   return favorites().some((favorite) => sameSource(favorite.source, source))
 }
 
-export function toggleFavorite(source: Source, name: string): boolean {
+/** Returns whether it is a favourite now, or null when the browser refused to keep the change. */
+export function toggleFavorite(source: Source, name: string): boolean | null {
   const list = favorites()
   const exists = list.some((favorite) => sameSource(favorite.source, source))
-  write(
+  const saved = write(
     KEYS.favorites,
     exists ? list.filter((f) => !sameSource(f.source, source)) : [{ source, name, addedAt: Date.now() }, ...list],
   )
-  return !exists
+  return saved ? !exists : null
 }
 
 export function recents(): Recent[] {
-  return read<Recent[]>(KEYS.recents, []).filter((r) => isSource(r?.source))
+  return readList<Recent>(KEYS.recents).filter((r) => isSource(r?.source))
 }
 
 export function rememberRecent(source: Source, name: string) {
@@ -121,12 +128,20 @@ export function clearRecents() {
   write(KEYS.recents, [])
 }
 
-export function presets(): Preset[] {
-  return read<Preset[]>(KEYS.presets, []).filter((p) => typeof p?.name === 'string' && typeof p?.hash === 'string')
+/** Puts a cleared history back, under what was added since. */
+export function restoreRecents(list: Recent[]) {
+  const added = recents()
+  const older = list.filter((old) => !added.some((recent) => sameSource(recent.source, old.source)))
+  write(KEYS.recents, [...added, ...older].slice(0, MAX_RECENTS))
 }
 
-export function savePreset(name: string, hash: string) {
-  write(KEYS.presets, [{ name, hash, savedAt: Date.now() }, ...presets().filter((p) => p.name !== name)].slice(0, 50))
+export function presets(): Preset[] {
+  return readList<Preset>(KEYS.presets).filter((p) => typeof p?.name === 'string' && typeof p?.hash === 'string')
+}
+
+/** Returns false when the browser refused to keep it. */
+export function savePreset(name: string, hash: string): boolean {
+  return write(KEYS.presets, [{ name, hash, savedAt: Date.now() }, ...presets().filter((p) => p.name !== name)])
 }
 
 export function deletePreset(name: string) {
@@ -137,7 +152,7 @@ export function deletePreset(name: string) {
 }
 
 export function preferences(): Partial<Preferences> {
-  return read<Partial<Preferences>>(KEYS.preferences, {})
+  return read<Partial<Preferences> | null>(KEYS.preferences, {}) ?? {}
 }
 
 /** The relay settings saved in this browser. */
@@ -177,9 +192,7 @@ function relayPreferences(): Partial<Preferences> {
 
 /** Forgets the default settings. The relay is this machine's setup, not a preference: it stays. */
 export function clearPreferences() {
-  const relay = relayPreferences()
-  localStorage.removeItem(KEYS.preferences)
-  if (Object.keys(relay).length) write(KEYS.preferences, relay)
+  write(KEYS.preferences, relayPreferences())
 }
 
 export function exportBackup(): Backup {
@@ -191,12 +204,15 @@ export function exportBackup(): Backup {
     recents: recents(),
     presets: presets(),
     preferences: preferences(),
-    locale: localStorage.getItem(KEYS.locale) ?? undefined,
+    locale: savedLocale() ?? undefined,
   }
 }
 
-/** Merges a backup into this browser. Returns the number of items it brought, or null if it isn't one. */
-export function importBackup(data: unknown): number | null {
+/**
+ * Merges a backup into this browser; nothing already there is replaced. Returns the number of items it
+ * brought, null if it isn't a backup, or 'refused' when the browser didn't keep it.
+ */
+export function importBackup(data: unknown): number | null | 'refused' {
   const backup = data as Partial<Backup>
   if (backup?.app !== 'regie' || backup.version !== 1) return null
   let count = 0
@@ -210,25 +226,27 @@ export function importBackup(data: unknown): number | null {
     })
     count++
   }
-  write(KEYS.favorites, favs)
-  let sets = presets()
+  let kept = write(KEYS.favorites, favs)
+  const sets = presets()
   for (const preset of Array.isArray(backup.presets) ? backup.presets : []) {
     if (typeof preset?.name !== 'string' || typeof preset?.hash !== 'string') continue
-    sets = [
-      { name: preset.name, hash: preset.hash, savedAt: Number(preset.savedAt) || Date.now() },
-      ...sets.filter((p) => p.name !== preset.name),
-    ]
+    if (sets.some((p) => p.name === preset.name && p.hash === preset.hash)) continue
+    // Two setups of the same name: both stay.
+    let name = preset.name
+    for (let n = 2; sets.some((p) => p.name === name); n++) name = `${preset.name} (${n})`
+    sets.unshift({ name, hash: preset.hash, savedAt: Number(preset.savedAt) || Date.now() })
     count++
   }
-  write(KEYS.presets, sets.slice(0, 50))
+  kept = write(KEYS.presets, sets) && kept
   const merged = [...recents()]
   for (const recent of Array.isArray(backup.recents) ? backup.recents : []) {
-    if (isSource(recent?.source) && !merged.some((r) => sameSource(r.source, recent.source))) merged.push(recent)
+    if (isSource(recent?.source) && !merged.some((r) => sameSource(r.source, recent.source)))
+      merged.push({ source: recent.source, name: String(recent.name ?? ''), at: Number(recent.at) || 0 })
   }
-  write(KEYS.recents, merged.sort((a, b) => b.at - a.at).slice(0, MAX_RECENTS))
+  kept = write(KEYS.recents, merged.sort((a, b) => b.at - a.at).slice(0, MAX_RECENTS)) && kept
   // A backup without relay settings keeps this browser's relay.
   if (backup.preferences && typeof backup.preferences === 'object')
-    write(KEYS.preferences, { ...relayPreferences(), ...backup.preferences })
-  if (backup.locale === 'en' || backup.locale === 'fr') localStorage.setItem(KEYS.locale, backup.locale)
-  return count
+    kept = write(KEYS.preferences, { ...relayPreferences(), ...backup.preferences }) && kept
+  if (backup.locale === 'en' || backup.locale === 'fr') saveLocale(backup.locale)
+  return kept ? count : 'refused'
 }

@@ -11,3 +11,8 @@ test('a link shared from another app becomes a source', () => {
   ])
   expect(sharedSources(new URL('https://x.y/?text=nothing%20here'))).toEqual([])
 })
+
+test('a link shared twice, as the address and inside the text, is one stream', () => {
+  const link = encodeURIComponent('https://www.twitch.tv/tarik')
+  expect(sharedSources(new URL(`https://x.y/?url=${link}&text=Watch%20${link}`))).toHaveLength(1)
+})

@@ -1,8 +1,13 @@
 import type { Store } from '../app/store.ts'
 import { openMiniRegie } from './pip.ts'
 
-const typing = (target: EventTarget | null) =>
-  target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
+const slider = (target: EventTarget | null) => target instanceof HTMLInputElement && target.type === 'range'
+
+/** A field that takes the letters itself: a fader or a switch doesn't, the shortcuts still work from there. */
+const typing = (target: EventTarget | null) => {
+  if (target instanceof HTMLInputElement) return !/^(range|checkbox|file)$/.test(target.type)
+  return target instanceof HTMLElement && (target.isContentEditable || /^(TEXTAREA|SELECT)$/.test(target.tagName))
+}
 
 /** Shortcuts of the control room. Keys act on the stream under the pointer (the selected one). */
 export function installKeyboard(store: Store, input: () => HTMLInputElement | null, signal: AbortSignal) {
@@ -48,7 +53,7 @@ export function installKeyboard(store: Store, input: () => HTMLInputElement | nu
           store.clap(selected)
           return
         }
-        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        if (!slider(event.target) && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
           event.preventDefault()
           store.nudge(selected, event.key === 'ArrowRight' ? 0.25 : -0.25)
           return

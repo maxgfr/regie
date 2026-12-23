@@ -5,10 +5,27 @@ export type Locale = 'en' | 'fr'
 const LOCALE_KEY = 'regie:locale'
 const dictionaries: Record<Locale, Record<MessageKey, string>> = { en, fr }
 
+/** The language chosen in this browser. A browser that blocks the storage throws on the first look at it. */
+export function savedLocale(): string | null {
+  try {
+    return typeof localStorage === 'undefined' ? null : localStorage.getItem(LOCALE_KEY)
+  } catch {
+    return null
+  }
+}
+
+export function saveLocale(next: Locale) {
+  try {
+    localStorage.setItem(LOCALE_KEY, next)
+  } catch {
+    // Not remembered: this visit still uses it.
+  }
+}
+
 function initialLocale(): Locale {
-  const saved = typeof localStorage === 'undefined' ? null : localStorage.getItem(LOCALE_KEY)
+  const saved = savedLocale()
   if (saved === 'en' || saved === 'fr') return saved
-  const language = typeof navigator === 'undefined' ? 'en' : navigator.language
+  const language = (typeof navigator !== 'undefined' && navigator.language) || 'en'
   return language.toLowerCase().startsWith('fr') ? 'fr' : 'en'
 }
 
@@ -16,7 +33,7 @@ export let locale: Locale = initialLocale()
 
 export function setLocale(next: Locale) {
   locale = next
-  localStorage.setItem(LOCALE_KEY, next)
+  saveLocale(next)
   document.documentElement.lang = next
 }
 
