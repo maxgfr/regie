@@ -475,16 +475,16 @@ function TileView(handle: Handle<TileProps>) {
             }
             mix={tile.source.kind === 'unembeddable' ? undefined : mount}
           />
-          {tile.source.kind === 'unembeddable' && (
+          {(tile.source.kind === 'unembeddable' || store.unplayable(id)) && (
             <div mix={unembeddableStyle}>
-              <p>{t('tile.unembeddable')}</p>
+              <p>{t(tile.source.kind === 'unembeddable' ? 'tile.unembeddable' : 'tile.needsRelay')}</p>
               <a
-                href={tile.source.id}
+                href={sourcePage(tile.source)}
                 target="_blank"
                 rel="noopener noreferrer"
                 mix={on('click', (event) => {
                   event.preventDefault()
-                  window.open(tile.source.id, `regie-${id}`, 'popup,width=480,height=860')
+                  window.open(sourcePage(tile.source), `regie-${id}`, 'popup,width=480,height=860')
                 })}
               >
                 {t('tile.openWindow')}

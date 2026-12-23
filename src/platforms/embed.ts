@@ -43,6 +43,8 @@ export function embedUrl(source: Source, options: EmbedOptions): string | null {
       return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?${params}`
     }
     case 'kick':
+      // Kick's player only takes channels: a replay needs a relay or the extension (`needsRelay`).
+      if (kind === 'vod') return null
       return `https://player.kick.com/${encodeURIComponent(id)}?autoplay=${autoplay}&muted=${options.muted}`
     case 'tiktok':
       if (kind === 'unembeddable') return null
@@ -70,10 +72,16 @@ export function chatUrl(source: Source, host: string, dark = true): string | nul
       if (isYouTubeChannel(source.id)) return null
       return `https://www.youtube.com/live_chat?v=${encodeURIComponent(source.id)}&embed_domain=${encodeURIComponent(host)}${dark ? '&dark_theme=1' : ''}`
     case 'kick':
+      if (source.kind !== 'live') return null
       return `https://kick.com/popout/${encodeURIComponent(source.id)}/chat`
     default:
       return null
   }
+}
+
+/** A source without a player of its own to embed, that a relay or the extension can play. */
+export function needsRelay(source: Source): boolean {
+  return source.platform === 'kick' && source.kind === 'vod'
 }
 
 export function isYouTubeChannel(id: string): boolean {

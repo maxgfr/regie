@@ -226,7 +226,10 @@ export function LibrarySheet(handle: Handle<{ store: Store }>) {
   const refresh = async () => {
     const sources = [...library.favorites(), ...library.recents()].map((item) => item.source)
     const twitch = [...new Set(sources.filter((s) => s.platform === 'twitch' && s.kind === 'live').map((s) => s.id))]
-    const kick = [...new Set(sources.filter((s) => s.platform === 'kick').map((s) => s.id))].slice(0, 12)
+    const kick = [...new Set(sources.filter((s) => s.platform === 'kick' && s.kind === 'live').map((s) => s.id))].slice(
+      0,
+      12,
+    )
     const [found, kicks] = await Promise.all([twitchChannels(twitch), Promise.all(kick.map((id) => kickChannel(id)))])
     for (const creator of [...found, ...kicks]) if (creator) status.set(`${creator.platform}:${creator.id}`, creator)
     handle.update()

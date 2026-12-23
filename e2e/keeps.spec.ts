@@ -179,6 +179,14 @@ test.describe('nothing is lost', () => {
     await expect(page.locator('[data-tile]')).toHaveCount(1)
   })
 
+  test('a Kick replay is not replaced by the live channel, and says what it needs', async ({ page }) => {
+    await page.goto('/')
+    await page.locator('#empty-input').fill('https://kick.com/eray/videos/0f1e2d3c-4b5a-6978-8091-a2b3c4d5e6f7')
+    await page.locator('#empty-input').press('Enter')
+    await expect(page).toHaveURL(/#s=kkv\.0f1e2d3c-4b5a-6978-8091-a2b3c4d5e6f7$/)
+    await expect(page.getByText('Kick replays play here through the relay')).toBeVisible()
+  })
+
   test('a link that can’t be read is said where it can be seen', async ({ page }) => {
     await page.goto('/#s=kk.one')
     // Any https page can be shown, so only a page known to hold no video is refused.

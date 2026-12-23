@@ -41,7 +41,7 @@ Built for the evening when a tournament runs on five channels at once: the main 
 - **Find creators.** Search Twitch and Kick channels and see who's live, with their category and viewer count. Star favourites, add every live favourite in one click, and find recent streams again.
 - **The URL is the save file.** The whole setup lives in the address: copy it to share a multiview, or write one by hand:
   - `#shroud+xqc`: Twitch channels, separated by `+`.
-  - `#shroud+yt.dQw4w9WgXcQ+kk.xqc&l=focus`: other platforms take a code (`yt.` YouTube video, `ytl.` YouTube live, `kk.` Kick, `twv.` Twitch VOD, `vm.` Vimeo, `dm.` Dailymotion, `v.` direct video link, `w.` any embeddable page).
+  - `#shroud+yt.dQw4w9WgXcQ+kk.xqc&l=focus`: other platforms take a code (`yt.` YouTube video, `ytl.` YouTube live, `kk.` Kick, `kkv.` Kick replay, `twv.` Twitch VOD, `vm.` Vimeo, `dm.` Dailymotion, `v.` direct video link, `w.` any embeddable page).
   - Options: `l=focus` or `l=theater` (layout), `f=1` (main monitor, counted from 0), `a=1` (stream with the sound), `m=mix` or `m=manual` (audio mode).
   - Named setups, favourites, history and your last settings stay in this browser.
   - Export everything to a JSON file and import it elsewhere.
@@ -65,7 +65,7 @@ Without the relay or the extension, Regie only uses official embeds, so it can o
 | ------------------------- | ------------------------------ | ---------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------ |
 | Twitch                    | ✓                              | VODs only        | official frame + merged | live latency from the player                                                                                 |
 | YouTube                   | ✓                              | ✓ (live DVR too) | official frame          | titles through oEmbed                                                                                        |
-| Kick                      | mute only (reloads the player) | –                | official frame          | live status through Kick's public API                                                                        |
+| Kick                      | mute only (reloads the player) | –                | official frame          | live status through Kick's public API; replays need the relay or the extension                               |
 | TikTok                    | mute only                      | ✓                | –                       | videos only: **TikTok LIVE can't be embedded**, it opens in its own window                                   |
 | Vimeo                     | ✓                              | –                | –                       |                                                                                                              |
 | Dailymotion               | mute only (reload)             | –                | –                       |                                                                                                              |

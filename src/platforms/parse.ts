@@ -1,6 +1,8 @@
 import type { Capabilities, PlatformId, Source, SourceKind } from '../core/types.ts'
 
 const TWITCH_NAME = /^[a-zA-Z0-9_]{2,25}$/
+/** Kick's id of a replay. */
+const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 const YT_ID = /^[a-zA-Z0-9_-]{11}$/
 
 /** Parses a pasted link or a bare channel name into a source. Bare names default to Twitch. */
@@ -34,6 +36,8 @@ export function parseSource(input: string): Source | null {
   }
   if (host === 'kick.com') {
     const name = parts[0]
+    const replay = parts[1] === 'videos' ? parts[2] : name === 'video' ? parts[1] : undefined
+    if (replay && UUID.test(replay)) return { platform: 'kick', kind: 'vod', id: replay.toLowerCase() }
     return name && /^[a-zA-Z0-9_-]{2,30}$/.test(name)
       ? { platform: 'kick', kind: 'live', id: name.toLowerCase() }
       : null
@@ -128,12 +132,17 @@ export function capabilities(source: Source, relayed = false): Capabilities {
   const controllable = platform === 'twitch' || platform === 'youtube' || platform === 'video' || platform === 'tiktok'
   return {
     volume: relayed || platform === 'twitch' || platform === 'youtube' || platform === 'video' || platform === 'vimeo',
-    mute: relayed || controllable || platform === 'kick' || platform === 'vimeo' || platform === 'dailymotion',
+    mute:
+      relayed ||
+      controllable ||
+      (platform === 'kick' && kind === 'live') ||
+      platform === 'vimeo' ||
+      platform === 'dailymotion',
     seek: relayed || (kind !== 'unembeddable' && kind !== 'clip' && SEEKABLE[platform](kind)),
     chat:
       (platform === 'twitch' && kind === 'live') ||
       (platform === 'youtube' && source.id.length === 11) ||
-      platform === 'kick',
+      (platform === 'kick' && kind === 'live'),
     liveChat: platform === 'twitch' && kind === 'live',
     latency: kind === 'live' && (relayed || platform === 'twitch'),
     aspect: platform === 'tiktok' ? 9 / 16 : 16 / 9,
@@ -183,7 +192,7 @@ export function sourcePage(source: Source): string {
         ? `https://www.youtube.com/channel/${id}/live`
         : `https://www.youtube.com/watch?v=${id}`
     case 'kick':
-      return `https://kick.com/${id}`
+      return kind === 'vod' ? `https://kick.com/video/${id}` : `https://kick.com/${id}`
     case 'tiktok':
       return kind === 'unembeddable' ? id : `https://www.tiktok.com/@/video/${id}`
     case 'vimeo':

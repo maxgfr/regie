@@ -54,6 +54,7 @@ export const en = {
   'tile.ahead': 'Ahead {s}',
   'tile.latency': 'Latency {s}',
   'tile.unembeddable': 'TikTok LIVE can’t be embedded in another page.',
+  'tile.needsRelay': 'Kick replays play here through the relay or the browser extension (see Help).',
   'tile.openWindow': 'Open in a window',
   'tile.volume': 'Volume of {name}',
   'tile.drag': 'Drag onto another stream to swap them',

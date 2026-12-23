@@ -27,6 +27,7 @@ import { chatHold, planSync } from '../core/sync.ts'
 import type { AudioMode, Capabilities, LayoutMode, Session, Source, Tile } from '../core/types.ts'
 import type { MessageKey } from '../i18n/index.ts'
 import { type Creator, kickChannel, twitchChannels } from '../platforms/directory.ts'
+import { needsRelay } from '../platforms/embed.ts'
 import { extension, extensionHealth } from '../platforms/extension.ts'
 import { capabilities, sourceName } from '../platforms/parse.ts'
 import { relayHealth } from '../platforms/relay.ts'
@@ -704,6 +705,12 @@ export class Store extends TypedEventTarget<Events> {
     if (url === this.relay.url && key === this.relay.key) return
     this.#relayFailed.clear()
     this.#useRelay(url, key, false)
+  }
+
+  /** A tile nothing can play here: no relay takes it, and its platform has no player for it. */
+  unplayable(id: string): boolean {
+    const tile = this.tile(id)
+    return !!tile && needsRelay(tile.source) && this.players.has(id) && !this.#relayed.has(id)
   }
 
   /** A Twitch tile on its official embed: it needs 400×300 and a line check. */

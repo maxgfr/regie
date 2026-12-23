@@ -56,6 +56,7 @@ export const fr: Record<MessageKey, string> = {
   'tile.ahead': 'Avance {s}',
   'tile.latency': 'Latence {s}',
   'tile.unembeddable': 'Les lives TikTok ne peuvent pas être intégrés dans une autre page.',
+  'tile.needsRelay': 'Les replays Kick passent ici par le relais ou l’extension du navigateur (voir l’aide).',
   'tile.openWindow': 'Ouvrir dans une fenêtre',
   'tile.volume': 'Volume de {name}',
   'tile.drag': 'Glissez sur un autre stream pour les échanger',

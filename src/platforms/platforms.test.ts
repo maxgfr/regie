@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'bun:test'
-import { chatUrl, embedUrl } from './embed.ts'
-import { capabilities, parseSource, parseStart } from './parse.ts'
+import { canonicalize } from '../../relay/source.ts'
+import { decodeSource, encodeSource } from '../core/session.ts'
+import { chatUrl, embedUrl, needsRelay } from './embed.ts'
+import { capabilities, parseSource, parseStart, sourcePage } from './parse.ts'
+
+const REPLAY = { platform: 'kick', kind: 'vod', id: '0f1e2d3c-4b5a-6978-8091-a2b3c4d5e6f7' } as const
 
 describe('parseSource', () => {
   const cases: [string, unknown][] = [
@@ -21,6 +25,8 @@ describe('parseSource', () => {
       { platform: 'youtube', kind: 'live', id: 'UCSJ4gkVC6NrvII8umztf0Ow' },
     ],
     ['https://kick.com/xQc', { platform: 'kick', kind: 'live', id: 'xqc' }],
+    ['https://kick.com/eray/videos/0f1e2d3c-4b5a-6978-8091-a2b3c4d5e6f7', REPLAY],
+    ['https://kick.com/video/0f1e2d3c-4b5a-6978-8091-a2b3c4d5e6f7', REPLAY],
     ['kick:trainwreckstv', { platform: 'kick', kind: 'live', id: 'trainwreckstv' }],
     [
       'https://www.tiktok.com/@scout2015/video/6718335390845095173',
@@ -52,6 +58,17 @@ describe('parseSource', () => {
     expect(parseStart('1m30s')).toBe(90)
     expect(parseStart('nope')).toBeUndefined()
   })
+})
+
+test('a Kick replay keeps its video, in a link and for the relay', () => {
+  expect(decodeSource(encodeSource(REPLAY))).toEqual(REPLAY)
+  expect(canonicalize(sourcePage(REPLAY))).toMatchObject({ kind: 'vod', id: REPLAY.id })
+  // Kick's own player takes channels only: nothing is embedded in its place.
+  expect(needsRelay(REPLAY)).toBe(true)
+  expect(embedUrl(REPLAY, { host: 'maxgfr.github.io', muted: true })).toBeNull()
+  expect(chatUrl(REPLAY, 'maxgfr.github.io')).toBeNull()
+  expect(capabilities(REPLAY)).toMatchObject({ mute: false, seek: false, chat: false })
+  expect(capabilities(REPLAY, true)).toMatchObject({ mute: true, volume: true, seek: true })
 })
 
 describe('embedUrl', () => {

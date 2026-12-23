@@ -17,6 +17,7 @@ const CODES: [string, Source['platform'], Source['kind']][] = [
   ['yt', 'youtube', 'vod'],
   ['ytl', 'youtube', 'live'],
   ['kk', 'kick', 'live'],
+  ['kkv', 'kick', 'vod'],
   ['tt', 'tiktok', 'post'],
   ['ttl', 'tiktok', 'unembeddable'],
   ['vm', 'vimeo', 'vod'],
