@@ -105,7 +105,17 @@ function encodeTile(tile: Tile): string {
 
 const round = (value: number) => Math.round(value * 100) / 100
 
-export function encodeSession(session: Session): string {
+/** Whoever opens a shared link or a saved setup may have chosen any sound mode for theirs: the link says its own. */
+export const ANYONE: Partial<Session> = { ...defaultSession(), audioMode: undefined }
+
+/**
+ * Writes a session. Only what isn't a default is written, or isn't what `reader`, who opens the link, would have
+ * without it (their saved preferences).
+ */
+export function encodeSession(session: Session, reader: Partial<Session> = defaultSession()): string {
+  const defaults = defaultSession()
+  const says = (key: keyof Session) =>
+    String(session[key]) !== String(defaults[key]) || String(session[key]) !== String(reader[key])
   const params = new URLSearchParams()
   // Joined with spaces, which the address writes as `+`.
   if (session.tiles.length) params.set('s', session.tiles.map(encodeTile).join(' '))
@@ -113,16 +123,17 @@ export function encodeSession(session: Session): string {
   if (session.layout !== 'grid') params.set('l', session.layout)
   if (index(session.focusId) > 0) params.set('f', String(index(session.focusId)))
   if (index(session.audioId) > 0) params.set('a', String(index(session.audioId)))
-  if (session.audioMode !== 'solo') params.set('m', session.audioMode)
-  if (session.duck !== 0.2) params.set('d', String(round(session.duck)))
+  if (says('audioMode')) params.set('m', session.audioMode)
+  if (says('duck')) params.set('d', String(round(session.duck)))
   if (session.master !== 1) params.set('v', String(round(session.master)))
-  if (session.chatOpen) params.set('c', '1')
-  if (session.liveChat) params.set('lc', '1')
-  if (!session.antiSpoiler) params.set('sp', '0')
-  if (session.transition === 'mix') params.set('x', 'mix')
-  if (session.keywords.length) params.set('k', session.keywords.join(','))
-  if (session.autoDirector) params.set('ad', '1')
-  if (session.autoAdd) params.set('aa', '1')
+  const on = (value: boolean) => (value ? '1' : '0')
+  if (says('chatOpen')) params.set('c', on(session.chatOpen))
+  if (says('liveChat')) params.set('lc', on(session.liveChat))
+  if (says('antiSpoiler')) params.set('sp', on(session.antiSpoiler))
+  if (says('transition')) params.set('x', session.transition)
+  if (says('keywords')) params.set('k', session.keywords.join(','))
+  if (says('autoDirector')) params.set('ad', on(session.autoDirector))
+  if (says('autoAdd')) params.set('aa', on(session.autoAdd))
   return params.toString()
 }
 

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { mixAudio, standIn } from './audio.ts'
 import { adblockSuspect, BLOCKED_AFTER_MS, shouldWake } from './embed.ts'
 import { decayHype, initialHype, recordMessage, spike } from './hype.ts'
-import { decodeSession, defaultSession, encodeSession, newTile } from './session.ts'
+import { ANYONE, decodeSession, defaultSession, encodeSession, newTile } from './session.ts'
 import { chatHold, planSync } from './sync.ts'
 
 const tile = (id: string, extra: Partial<{ volume: number; muted: boolean; hype: number; idle: boolean }> = {}) => ({
@@ -168,6 +168,21 @@ describe('session', () => {
     expect(decodeSession('#s=tw.a&lc=0&m=solo&k=', base)).toMatchObject({
       liveChat: false,
       audioMode: 'solo',
+      keywords: [],
+    })
+  })
+
+  test('a shared wall keeps its sound mode, whatever the viewer who opens it prefers', () => {
+    const session = defaultSession()
+    session.tiles = [newTile({ platform: 'twitch', kind: 'live', id: 'shroud' })]
+    const viewer = { ...defaultSession(), audioMode: 'manual' as const, chatOpen: true, keywords: ['gg'] }
+    const shared = decodeSession(encodeSession(session, ANYONE), viewer)
+    // The rest is the viewer's own, as before.
+    expect(shared).toMatchObject({ audioMode: 'solo', chatOpen: true, keywords: ['gg'] })
+    // Their own address, read again with other preferences saved since, gives the same wall.
+    expect(decodeSession(encodeSession(session, viewer), viewer)).toMatchObject({
+      audioMode: 'solo',
+      chatOpen: false,
       keywords: [],
     })
   })

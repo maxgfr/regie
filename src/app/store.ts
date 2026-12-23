@@ -22,7 +22,7 @@ import {
   type RelayVia,
   relayable,
 } from '../core/relay.ts'
-import { decodeSession, defaultSession, encodeSession, newTile } from '../core/session.ts'
+import { ANYONE, decodeSession, defaultSession, encodeSession, newTile } from '../core/session.ts'
 import { chatHold, planSync } from '../core/sync.ts'
 import type { AudioMode, Capabilities, LayoutMode, Session, Source, Tile } from '../core/types.ts'
 import type { MessageKey } from '../i18n/index.ts'
@@ -151,7 +151,7 @@ export class Store extends TypedEventTarget<Events> {
   #fade: { from: Map<string, number>; to: Record<string, number>; start: number } | null = null
   #warmQueue: string[] = []
   #lastHash = ''
-  /** The preferences this tab started with or last saved: what differs from them was changed here. */
+  /** The settings this tab opened with or last saved: what differs from them was changed here. */
   #known: Partial<library.Preferences> = {}
   #hashTimer: ReturnType<typeof setTimeout> | undefined
   #toastTimer: ReturnType<typeof setTimeout> | undefined
@@ -315,9 +315,10 @@ export class Store extends TypedEventTarget<Events> {
 
   loadHash(hash: string) {
     const base = this.#base()
-    this.#known = library.preferencesOf(base)
     this.#open(decodeSession(hash, base))
-    this.#lastHash = encodeSession(this.session)
+    // The settings a link carries are its own: they don't become this browser's preferences.
+    this.#known = library.preferencesOf(this.session)
+    this.#lastHash = encodeSession(this.session, base)
     this.changed(false)
     this.refreshInfo()
   }
@@ -389,11 +390,12 @@ export class Store extends TypedEventTarget<Events> {
 
   #save() {
     clearTimeout(this.#hashTimer)
-    const hash = encodeSession(this.session)
+    if (library.savePreferences(this.session, this.#known)) this.#known = library.preferencesOf(this.session)
+    // A reload reads the preferences saved by then: what this wall has otherwise is in its address.
+    const hash = encodeSession(this.session, this.#base())
     if (hash === this.#lastHash) return
     this.#lastHash = hash
     history.replaceState(null, '', hash ? `#${hash}` : location.pathname + location.search)
-    if (library.savePreferences(this.session, this.#known)) this.#known = library.preferencesOf(this.session)
   }
 
   /** Offers to put back what was just removed, until the wall changes again. */
@@ -1540,7 +1542,7 @@ export class Store extends TypedEventTarget<Events> {
     const clean = name.trim().slice(0, 60)
     if (!clean || !this.session.tiles.length) return
     this.#dropUndo()
-    const hash = encodeSession(this.session)
+    const hash = encodeSession(this.session, ANYONE)
     const old = library.presets().find((preset) => preset.name === clean && preset.hash !== hash)
     const saved = library.savePreset(clean, hash)
     this.toast(saved ? 'toast.saved' : 'toast.notSaved')
@@ -1599,7 +1601,7 @@ export class Store extends TypedEventTarget<Events> {
 
   async copyLink() {
     this.#save()
-    const hash = encodeSession(this.session)
+    const hash = encodeSession(this.session, ANYONE)
     const url = `${location.origin}${location.pathname}${hash ? `#${hash}` : ''}`
     try {
       await navigator.clipboard.writeText(url)
