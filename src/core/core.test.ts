@@ -243,6 +243,7 @@ describe('session', () => {
       'https://example.com/live~m',
       'https://example.com/a|b?x=1',
       'https://example.com/a|tw.b',
+      'https://example.com/a|b_c',
       'https://www.tiktok.com/@1234',
       'https://example.com/a+b?c=d&e=f#g',
     ]
@@ -260,6 +261,15 @@ describe('session', () => {
       expect(same(second?.source.id)).toBe(id)
       expect(second?.source.start).toBe(90)
     }
+  })
+
+  test('older links mixing bare channels and web addresses keep every stream', () => {
+    const ids = (hash: string) => decodeSession(hash).tiles.map((t) => t.source.id)
+    const page = 'https://example.com/room'
+    expect(ids(`#s=shroud|xqc|w.${page}`)).toEqual(['shroud', 'xqc', page])
+    expect(ids(`#s=w.${page}|xqc|shroud~v0.5`)).toEqual([page, 'xqc', 'shroud'])
+    // The `|` of an address stays in it.
+    expect(ids(`#s=w.${page}|a?x=1|kk.xqc`)).toEqual([`${page}|a?x=1`, 'xqc'])
   })
 
   test('a video of this network, over plain http, is still there after a reload', () => {

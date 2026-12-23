@@ -55,13 +55,19 @@ const TWITCH_LOGIN = /^[A-Za-z0-9_]{2,25}$/
 /** A tile of the address: its source, then its settings (`encodeTile`). Only the end counts: a link may hold a `~`. */
 const TILE_FLAGS = /^(.*?)((?:~(?:m|[vda]-?\d+(?:\.\d+)?))*)$/
 
+/**
+ * `|` separates the sources of older links. After a web address, which may hold one itself, it does only before
+ * what reads as a source: a code, or a bare Twitch channel up to the next source.
+ */
+const PIPE = /\|(?=[a-z]{1,3}\.|[A-Za-z0-9_]{2,25}(?:~[^|\s]*)?(?:[|\s]|$))/
+
 export function encodeSource(source: Source): string {
   if (source.platform === 'twitch' && source.kind === 'live' && TWITCH_LOGIN.test(source.id)) return source.id
   const code = CODES.find(([, platform, kind]) => platform === source.platform && kind === source.kind)?.[0] ?? 'w'
   // An address that ends like a start time or a tile setting, or holds what looks like the next source of an
   // older link, is written so that it isn't read as one.
   const tilde = TILE_FLAGS.exec(source.id)?.[2] ? source.id.replaceAll('~', '%7E') : source.id
-  const id = tilde.replace(/\|(?=[a-z]{1,3}\.)/g, '%7C')
+  const id = tilde.replace(new RegExp(PIPE, 'g'), '%7C')
   const start = Math.floor(source.start ?? 0)
   return `${code}.${id}${start || /@\d+$/.test(id) ? `@${start}` : ''}`
 }
@@ -156,10 +162,9 @@ export function decodeSession(hash: string, base: Session = defaultSession()): S
   if (first && !first.includes('=')) query = `s=${query}`
   const params = new URLSearchParams(query)
   const sources = params.get('s') ?? ''
-  // `+` reads as a space; `|` is the separator of older links, always followed by a code: another `|` belongs
-  // to a web address. An encoded `%2B` stays a `+` inside an id.
+  // `+` reads as a space; `|` is the separator of older links (`PIPE`). An encoded `%2B` stays a `+` inside an id.
   for (const part of sources
-    .split(sources.includes('://') ? /\s+|\|(?=[a-z]{1,3}\.)/ : /[|\s]+/)
+    .split(sources.includes('://') ? new RegExp(`\\s+|${PIPE.source}`) : /[|\s]+/)
     .filter(Boolean)
     .slice(0, 16)) {
     const [, head = '', settings = ''] = TILE_FLAGS.exec(part) ?? []
