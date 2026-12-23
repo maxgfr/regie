@@ -40,13 +40,15 @@ test('every saved setup is kept, however many there are', () => {
 
 test('importing a setup of the same name keeps both', () => {
   library.savePreset('Finals', 'mine_a+mine_b')
-  library.importBackup(backup({ presets: [{ name: 'Finals', hash: 'theirs' }] }))
+  const theirs = backup({ presets: [{ name: 'Finals', hash: 'theirs' }] })
+  library.importBackup(theirs)
   expect(library.presets().map((preset) => [preset.name, preset.hash])).toEqual([
     ['Finals (2)', 'theirs'],
     ['Finals', 'mine_a+mine_b'],
   ])
-  // The same file again brings nothing new under that name.
-  library.importBackup(backup({ presets: [{ name: 'Finals', hash: 'mine_a+mine_b' }] }))
+  // The same file again brings nothing new, nor does a backup of what is here.
+  expect(library.importBackup(theirs)).toBe(0)
+  expect(library.importBackup(library.exportBackup())).toBe(0)
   expect(library.presets()).toHaveLength(2)
 })
 
