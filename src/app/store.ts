@@ -204,6 +204,9 @@ export class Store extends TypedEventTarget<Events> {
       // Alt+Tab: the key is let go in another window, which this page is never told.
       this.listen(null)
     })
+    window.addEventListener('pagehide', () => {
+      if (this.#hashTimer !== undefined) this.#save()
+    })
     document.addEventListener('visibilitychange', () => {
       clearTimeout(this.#wakeTimer)
       if (!document.hidden) this.#wakeTimer = setTimeout(() => this.#wake(), WAKE_AFTER_MS)
@@ -378,6 +381,8 @@ export class Store extends TypedEventTarget<Events> {
     this.#applyAudio()
     this.#emit('change')
     if (!persist) return
+    // At once, then once more when a slider being dragged comes to rest.
+    if (this.#hashTimer === undefined) this.#save()
     clearTimeout(this.#hashTimer)
     this.#hashTimer = setTimeout(() => this.#save(), 250)
   }
@@ -390,6 +395,7 @@ export class Store extends TypedEventTarget<Events> {
 
   #save() {
     clearTimeout(this.#hashTimer)
+    this.#hashTimer = undefined
     if (library.savePreferences(this.session, this.#known)) this.#known = library.preferencesOf(this.session)
     // A reload reads the preferences saved by then: what this wall has otherwise is in its address.
     const hash = encodeSession(this.session, this.#base())

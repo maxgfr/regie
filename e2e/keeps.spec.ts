@@ -24,12 +24,14 @@ async function offline(page: Page, net = { live: [] as string[], down: false }) 
 interface Regie {
   session: {
     audioId: string
+    layout: string
     tiles: { id: string; volume: number; muted: boolean; delay: number; source: { id: string } }[]
   }
   ui: { listenId: string | null; liveAlerts: { id: string }[] }
   chatLog: unknown[]
   add(source: { platform: string; kind: string; id: string }): void
   savePreset(name: string): void
+  setLayout(layout: string): void
   watchFavorites(): Promise<void>
 }
 type Regied = { regie: Regie }
@@ -101,6 +103,17 @@ test.describe('nothing is lost', () => {
     })
     await reloaded
     expect(await names(page)).toEqual(['one', 'two'])
+  })
+
+  test('a layout chosen just before a reload is still there', async ({ page }) => {
+    await page.goto('/#s=kk.one+kk.two')
+    const reloaded = page.waitForEvent('load')
+    await page.evaluate(() => {
+      ;(window as unknown as Regied).regie.setLayout('theater')
+      setTimeout(() => location.reload(), 0)
+    })
+    await reloaded
+    expect(await page.evaluate(() => (window as unknown as Regied).regie.session.layout)).toBe('theater')
   })
 
   test('imported preferences survive the next change, and so does their reset', async ({ page }) => {
