@@ -74,17 +74,16 @@ async function page(event) {
 async function file(event) {
   const { request } = event
   const cache = await caches.open(CACHE)
-  if (isImmutable(request.url)) {
-    const kept = await cache.match(request.url)
-    if (kept) return kept
-  }
-  try {
-    const response = await fetch(request)
+  const kept = await cache.match(request.url)
+  if (kept && isImmutable(request.url)) return kept
+  const fresh = fetch(request).then((response) => {
     if (response.ok) event.waitUntil(cache.put(request.url, response.clone()))
     return response
-  } catch {
-    return (await cache.match(request.url)) ?? Response.error()
-  }
+  })
+  if (!kept) return fresh.catch(() => Response.error())
+  // The page draws nothing before its font list: the one kept with it is used at once, and refreshed behind.
+  event.waitUntil(fresh.catch(() => undefined))
+  return kept
 }
 
 self.addEventListener('fetch', (event) => {

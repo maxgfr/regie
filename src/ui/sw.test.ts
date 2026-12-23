@@ -108,6 +108,8 @@ test('shows the kept page when the network never answers', async () => {
   await b.visit()
   b.network.hangs = true
   expect((await b.visit()).text).toBe(pageOf('one'))
+  // Nor does a file of that page, or the page stays blank until it comes.
+  expect((await b.load('./icon.svg')).text).toBe('<svg/>')
 })
 
 test('never leaves a new page with the files of the old one', async () => {
