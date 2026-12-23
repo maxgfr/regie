@@ -50,6 +50,26 @@ test('importing a setup of the same name keeps both', () => {
   expect(library.presets()).toHaveLength(2)
 })
 
+test('bringing back a deleted setup keeps the one saved under its name since', () => {
+  library.savePreset('Finals', 'mine')
+  const deleted = library.presets()[0] as library.Preset
+  library.deletePreset('Finals')
+  // Meanwhile, in another tab.
+  library.savePreset('Finals', 'theirs')
+  const setups = () => library.presets().map((preset) => [preset.name, preset.hash])
+  library.restorePreset(deleted)
+  expect(setups()).toEqual([
+    ['Finals (2)', 'mine'],
+    ['Finals', 'theirs'],
+  ])
+  // Undoing an overwrite puts back the old one in the place of the new one, and only that one.
+  library.restorePreset({ ...deleted, hash: 'before' }, 'theirs')
+  expect(setups()).toEqual([
+    ['Finals', 'before'],
+    ['Finals (2)', 'mine'],
+  ])
+})
+
 test('a favourite Regie could not have saved is refused', () => {
   const sources = [
     { platform: 'iframe', kind: 'live', id: 'javascript:alert(1)' },

@@ -1540,14 +1540,14 @@ export class Store extends TypedEventTarget<Events> {
     const old = library.presets().find((preset) => preset.name === clean && preset.hash !== hash)
     const saved = library.savePreset(clean, hash)
     this.toast(saved ? 'toast.saved' : 'toast.notSaved')
-    if (saved && old) this.#offerUndo('undo.overwritten', () => library.savePreset(old.name, old.hash))
+    if (saved && old) this.#offerUndo('undo.overwritten', () => library.restorePreset(old, hash))
   }
 
   deletePreset(name: string) {
     const deleted = library.presets().find((preset) => preset.name === name)
     library.deletePreset(name)
     this.#emit('change')
-    if (deleted) this.#offerUndo('undo.preset', () => library.savePreset(deleted.name, deleted.hash))
+    if (deleted) this.#offerUndo('undo.preset', () => library.restorePreset(deleted))
   }
 
   openPreset(hash: string) {

@@ -139,6 +139,22 @@ export function presets(): Preset[] {
   return readList<Preset>(KEYS.presets).filter((p) => typeof p?.name === 'string' && typeof p?.hash === 'string')
 }
 
+/** `name`, numbered when another setup has it: two setups of the same name both stay. */
+function freeName(name: string, sets: Preset[]): string {
+  let free = name
+  for (let n = 2; sets.some((p) => p.name === free); n++) free = `${name} (${n})`
+  return free
+}
+
+/**
+ * Puts a setup back after it was deleted, or overwritten by `replacement`. One saved under its name since, in
+ * another tab for example, stays beside it.
+ */
+export function restorePreset(preset: Preset, replacement?: string): boolean {
+  const others = presets().filter((p) => p.name !== preset.name || (p.hash !== preset.hash && p.hash !== replacement))
+  return write(KEYS.presets, [{ ...preset, name: freeName(preset.name, others) }, ...others])
+}
+
 /** Returns false when the browser refused to keep it. */
 export function savePreset(name: string, hash: string): boolean {
   return write(KEYS.presets, [{ name, hash, savedAt: Date.now() }, ...presets().filter((p) => p.name !== name)])
@@ -231,10 +247,11 @@ export function importBackup(data: unknown): number | null | 'refused' {
   for (const preset of Array.isArray(backup.presets) ? backup.presets : []) {
     if (typeof preset?.name !== 'string' || typeof preset?.hash !== 'string') continue
     if (sets.some((p) => p.name === preset.name && p.hash === preset.hash)) continue
-    // Two setups of the same name: both stay.
-    let name = preset.name
-    for (let n = 2; sets.some((p) => p.name === name); n++) name = `${preset.name} (${n})`
-    sets.unshift({ name, hash: preset.hash, savedAt: Number(preset.savedAt) || Date.now() })
+    sets.unshift({
+      name: freeName(preset.name, sets),
+      hash: preset.hash,
+      savedAt: Number(preset.savedAt) || Date.now(),
+    })
     count++
   }
   kept = write(KEYS.presets, sets) && kept
