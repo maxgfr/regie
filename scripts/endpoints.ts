@@ -1,17 +1,26 @@
 /**
  * Checks, against the real services, every third-party endpoint Regie depends on. Some are unofficial
  * (Twitch's web GraphQL, Kick's site API) and can change without notice: the daily workflow runs this and
- * opens an issue when one breaks. Exit code 1 when anything fails.
+ * opens an issue when one breaks. Exit code 1 when anything fails; a limit that Regie already lives with is
+ * reported as known, and does not count.
  */
 import { searchKick, searchTwitch, twitchChannels } from '../src/platforms/directory.ts'
 import { fetchTitle } from '../src/platforms/titles.ts'
 
-type Check = [name: string, run: () => Promise<string | true>]
+type Result = string | true | { known: string }
+type Check = [name: string, run: () => Promise<Result>]
 
 const ok = (condition: boolean, why: string): string | true => (condition ? true : why)
 
 const checks: Check[] = [
-  ['Twitch search (GraphQL, unofficial)', async () => ok((await searchTwitch('valorant')).length > 0, 'no result')],
+  [
+    'Twitch search (GraphQL, unofficial)',
+    async () => {
+      const found = await searchTwitch('valorant')
+      if (found !== 'refused') return ok(found.length > 0, 'no result')
+      return { known: 'refused without an account. The app says so, and finds a channel by its exact name.' }
+    },
+  ],
   [
     'Twitch live status (GraphQL, unofficial)',
     async () =>
@@ -65,11 +74,15 @@ const checks: Check[] = [
 let failed = 0
 const lines: string[] = []
 for (const [name, run] of checks) {
-  let result: string | true
+  let result: Result
   try {
     result = await run()
   } catch (error) {
     result = error instanceof Error ? error.message : String(error)
+  }
+  if (typeof result === 'object') {
+    lines.push(`⚠️ ${name}: known, ${result.known}`)
+    continue
   }
   if (result !== true) failed++
   lines.push(`${result === true ? '✅' : '❌'} ${name}${result === true ? '' : `: ${result}`}`)

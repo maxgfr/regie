@@ -35,5 +35,5 @@ jobs:
             if [ -n "$issue" ]; then gh issue comment "$issue" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
             exit 1
           elif [ -n "$issue" ]; then
-            gh issue close "$issue" --comment "All endpoints answer again ($(date -u +%F))."
+            gh issue close "$issue" --comment "$(printf 'No endpoint fails any more, %s:\n\n%s' "$(date -u +%F)" "$(cat report.txt)")"
           fi

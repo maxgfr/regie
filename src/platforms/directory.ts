@@ -1,13 +1,16 @@
 import type { PlatformId } from '../core/types.ts'
+import { parseSource } from './parse.ts'
 
 /**
  * Finding creators without an account.
  *
  * - Twitch: the public GraphQL endpoint of twitch.tv, with the client id of Twitch's own web player.
  *   It is undocumented and unofficial: it may change or stop working, and the UI says so. It is only
- *   used to search channels and read who is live; never to change anything.
+ *   used to search channels and read who is live; never to change anything. Since December 2026 it refuses
+ *   to search for who has no account, but still says who a channel is by its exact name.
  * - Kick: its public website API (search and channel), which needs no key either.
- * Every function returns `[]`/`null` on failure, so the rest of Regie never depends on them.
+ * Every function returns `[]`/`null` on failure (`'refused'` for a search that Twitch turned down), so the
+ * rest of Regie never depends on them.
  */
 
 export interface Creator {
@@ -33,11 +36,16 @@ interface TwitchUser {
   stream?: { viewersCount?: number; title?: string; game?: { displayName?: string } | null } | null
 }
 
+interface TwitchAnswer<T> {
+  data?: T | null
+  errors?: { extensions?: { code?: string } }[]
+}
+
 async function twitchQuery<T>(
   query: string,
   variables: Record<string, unknown>,
   signal?: AbortSignal,
-): Promise<T | null> {
+): Promise<TwitchAnswer<T> | null> {
   try {
     const response = await fetch(TWITCH_GQL, {
       method: 'POST',
@@ -47,9 +55,7 @@ async function twitchQuery<T>(
       referrerPolicy: 'no-referrer',
       signal,
     })
-    if (!response.ok) return null
-    const json = (await response.json()) as { data?: T; errors?: unknown }
-    return json.data ?? null
+    return response.ok ? ((await response.json()) as TwitchAnswer<T>) : null
   } catch {
     return null
   }
@@ -71,24 +77,26 @@ export function fromTwitchUser(user: TwitchUser): Creator {
 const USER_FIELDS =
   'login displayName profileImageURL(width:70) broadcastSettings{title game{displayName}} stream{viewersCount title game{displayName}}'
 
-export async function searchTwitch(query: string, signal?: AbortSignal): Promise<Creator[]> {
-  const data = await twitchQuery<{ searchFor?: { channels?: { items?: TwitchUser[] } } }>(
+/** `'refused'` when Twitch asks for the proof that only its own site can give: not a search without results. */
+export async function searchTwitch(query: string, signal?: AbortSignal): Promise<Creator[] | 'refused'> {
+  const answer = await twitchQuery<{ searchFor?: { channels?: { items?: TwitchUser[] } } }>(
     `query($q:String!){searchFor(userQuery:$q,platform:"web"){channels{items{${USER_FIELDS}}}}}`,
     { q: query },
     signal,
   )
-  return (data?.searchFor?.channels?.items ?? []).filter((user) => user?.login).map(fromTwitchUser)
+  if (answer?.errors?.some((error) => error.extensions?.code === 'IntegrityCheckFailed')) return 'refused'
+  return (answer?.data?.searchFor?.channels?.items ?? []).filter((user) => user?.login).map(fromTwitchUser)
 }
 
 /** Live status of Twitch channels, by name. Missing channels are left out. */
 export async function twitchChannels(logins: string[], signal?: AbortSignal): Promise<Creator[]> {
   if (!logins.length) return []
-  const data = await twitchQuery<{ users?: (TwitchUser | null)[] }>(
+  const answer = await twitchQuery<{ users?: (TwitchUser | null)[] }>(
     `query($l:[String!]){users(logins:$l){${USER_FIELDS}}}`,
     { l: logins.slice(0, 100) },
     signal,
   )
-  return (data?.users ?? []).filter((user): user is TwitchUser => Boolean(user?.login)).map(fromTwitchUser)
+  return (answer?.data?.users ?? []).filter((user): user is TwitchUser => Boolean(user?.login)).map(fromTwitchUser)
 }
 
 interface KickChannel {
@@ -139,8 +147,20 @@ export async function kickChannel(
   return creator ? { ...creator, chatroom: data?.chatroom?.id } : null
 }
 
-/** Searches both platforms at once; live channels first, then by audience. */
-export async function searchCreators(query: string, signal?: AbortSignal): Promise<Creator[]> {
-  const [twitch, kick] = await Promise.all([searchTwitch(query, signal), searchKick(query, signal)])
-  return [...twitch, ...kick].sort((a, b) => Number(b.live) - Number(a.live) || (b.viewers ?? 0) - (a.viewers ?? 0))
+/**
+ * Searches both platforms at once; live channels first, then by audience. When Twitch refuses to search, a
+ * channel name (or its link) still finds that very channel, which then comes first.
+ */
+export async function searchCreators(
+  query: string,
+  signal?: AbortSignal,
+): Promise<{ creators: Creator[]; twitchRefused: boolean }> {
+  const [found, kick] = await Promise.all([searchTwitch(query, signal), searchKick(query, signal)])
+  const twitchRefused = found === 'refused'
+  const named = twitchRefused ? parseSource(query) : null
+  const exact = named?.platform === 'twitch' && named.kind === 'live' ? await twitchChannels([named.id], signal) : []
+  const others = [...(found === 'refused' ? [] : found), ...kick].sort(
+    (a, b) => Number(b.live) - Number(a.live) || (b.viewers ?? 0) - (a.viewers ?? 0),
+  )
+  return { creators: [...exact, ...others], twitchRefused }
 }
