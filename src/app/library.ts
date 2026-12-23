@@ -184,21 +184,21 @@ export function saveRelay(url: string, key: string) {
   write(KEYS.preferences, { ...preferences(), relayUrl: url, relayKey: key })
 }
 
-export function savePreferences(session: Session) {
+/** The part of a session that is a preference. */
+export function preferencesOf(session: Session): Omit<Preferences, 'relayUrl' | 'relayKey'> {
   const { audioMode, transition, duck, liveChat, antiSpoiler, autoDirector, chatOpen, keywords, autoAdd } = session
-  write(KEYS.preferences, {
-    audioMode,
-    transition,
-    duck,
-    liveChat,
-    antiSpoiler,
-    autoDirector,
-    chatOpen,
-    keywords,
-    autoAdd,
-    // Not part of the session: kept as they are.
-    ...relayPreferences(),
-  })
+  return { audioMode, transition, duck, liveChat, antiSpoiler, autoDirector, chatOpen, keywords, autoAdd }
+}
+
+/**
+ * Saves the settings that changed since `known`, and only those: another tab may have saved the others since.
+ * Returns false when the browser refused to keep them.
+ */
+export function savePreferences(session: Session, known: Partial<Preferences> = {}): boolean {
+  const changed = Object.entries(preferencesOf(session)).filter(
+    ([key, value]) => JSON.stringify(value) !== JSON.stringify(known[key as keyof Preferences]),
+  )
+  return !changed.length || write(KEYS.preferences, { ...preferences(), ...Object.fromEntries(changed) })
 }
 
 function relayPreferences(): Partial<Preferences> {

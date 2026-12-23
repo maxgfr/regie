@@ -151,6 +151,8 @@ export class Store extends TypedEventTarget<Events> {
   #fade: { from: Map<string, number>; to: Record<string, number>; start: number } | null = null
   #warmQueue: string[] = []
   #lastHash = ''
+  /** The preferences this tab started with or last saved: what differs from them was changed here. */
+  #known: Partial<library.Preferences> = {}
   #hashTimer: ReturnType<typeof setTimeout> | undefined
   #toastTimer: ReturnType<typeof setTimeout> | undefined
   #undoTimer: ReturnType<typeof setTimeout> | undefined
@@ -312,7 +314,9 @@ export class Store extends TypedEventTarget<Events> {
   }
 
   loadHash(hash: string) {
-    this.#open(decodeSession(hash, this.#base()))
+    const base = this.#base()
+    this.#known = library.preferencesOf(base)
+    this.#open(decodeSession(hash, base))
     this.#lastHash = encodeSession(this.session)
     this.changed(false)
     this.refreshInfo()
@@ -389,7 +393,7 @@ export class Store extends TypedEventTarget<Events> {
     if (hash === this.#lastHash) return
     this.#lastHash = hash
     history.replaceState(null, '', hash ? `#${hash}` : location.pathname + location.search)
-    library.savePreferences(this.session)
+    if (library.savePreferences(this.session, this.#known)) this.#known = library.preferencesOf(this.session)
   }
 
   /** Offers to put back what was just removed, until the wall changes again. */
@@ -1569,6 +1573,7 @@ export class Store extends TypedEventTarget<Events> {
   loadPreferences() {
     const { tiles, layout, focusId, audioId, master } = this.session
     this.session = { ...this.#base(), tiles, layout, focusId, audioId, master }
+    this.#known = library.preferencesOf(this.session)
     if (!this.session.liveChat) this.chatLog = []
     this.#syncChat()
     this.changed()

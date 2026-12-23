@@ -117,6 +117,19 @@ test.describe('nothing is lost', () => {
     expect((await savedPreferences(page)).audioMode ?? 'solo').toBe('solo')
   })
 
+  test('another tab keeps the preferences imported here when it adds a stream', async ({ page, context }) => {
+    const other = await context.newPage()
+    await offline(other)
+    await other.goto('/#s=kk.one')
+    await page.goto('/#s=kk.one')
+    await openLibrary(page, 'Data')
+    await importFile(page, { preferences: { audioMode: 'manual' } })
+    await expect(page.getByText(/^Imported/)).toBeVisible()
+    await other.evaluate(() => (window as unknown as Regied).regie.add({ platform: 'kick', kind: 'live', id: 'two' }))
+    await expect(other).toHaveURL(/kk\.two/)
+    expect((await savedPreferences(page)).audioMode).toBe('manual')
+  })
+
   test('a setup the browser refused to keep is not announced as saved', async ({ page }) => {
     await page.goto('/#s=kk.one')
     await page.evaluate(() => {

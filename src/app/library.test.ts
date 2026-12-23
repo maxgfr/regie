@@ -113,6 +113,15 @@ test('a cleared history comes back under what was watched since', () => {
   expect(library.recents().map((recent) => recent.source.id)).toEqual(['new_one', 'old_one'])
 })
 
+test('a change in one tab leaves the preferences another tab saved since', () => {
+  // This tab started when everything was at its default.
+  const session = decodeSession('#tarik')
+  const known = library.preferencesOf(session)
+  library.importBackup(backup({ preferences: { audioMode: 'manual', keywords: ['ace'] } }))
+  library.savePreferences({ ...session, chatOpen: true }, known)
+  expect(library.preferences()).toEqual({ audioMode: 'manual', keywords: ['ace'], chatOpen: true })
+})
+
 test('resetting the preferences keeps the relay', () => {
   library.saveRelay('http://localhost:7878', '')
   library.savePreferences(decodeSession('#tarik&m=mix'))
