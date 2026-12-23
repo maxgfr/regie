@@ -4,15 +4,6 @@ import { embedUrl } from '../platforms/embed.ts'
 import { capabilities } from '../platforms/parse.ts'
 import type { Player } from '../players/index.ts'
 
-declare global {
-  interface Window {
-    documentPictureInPicture?: {
-      requestWindow(options: { width: number; height: number }): Promise<Window>
-      window: Window | null
-    }
-  }
-}
-
 export const pipSupported = () => typeof window !== 'undefined' && 'documentPictureInPicture' in window
 
 const CSS = `
@@ -37,11 +28,11 @@ const CSS = `
  * stays loaded but silent until the window closes.
  */
 export async function openMiniRegie(store: Store) {
-  const api = window.documentPictureInPicture
-  if (!api) {
+  if (!pipSupported()) {
     store.toast('toast.noPip')
     return
   }
+  const api = window.documentPictureInPicture
   if (api.window) {
     api.window.focus()
     return
