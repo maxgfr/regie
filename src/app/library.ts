@@ -93,7 +93,7 @@ function isSource(value: unknown): value is Source {
   const source = value as Source
   if (!source || typeof source.id !== 'string') return false
   const read = decodeSource(encodeSource({ platform: source.platform, kind: source.kind, id: source.id }))
-  return read?.platform === source.platform && read.kind === source.kind
+  return read !== null && read.platform === source.platform && read.kind === source.kind
 }
 
 export function favorites(): Favorite[] {
@@ -226,7 +226,8 @@ export function exportBackup(): Backup {
 
 /**
  * Merges a backup into this browser; nothing already there is replaced. Returns the number of items it
- * brought, null if it isn't a backup, or 'refused' when the browser didn't keep it.
+ * brought, null if it isn't a backup, or 'refused' when the browser didn't keep it. The whole file is read
+ * before anything is saved: one that can't be read changes nothing.
  */
 export function importBackup(data: unknown): number | null | 'refused' {
   const backup = data as Partial<Backup>
@@ -242,7 +243,6 @@ export function importBackup(data: unknown): number | null | 'refused' {
     })
     count++
   }
-  let kept = write(KEYS.favorites, favs)
   const sets = presets()
   for (const preset of Array.isArray(backup.presets) ? backup.presets : []) {
     if (typeof preset?.name !== 'string' || typeof preset?.hash !== 'string') continue
@@ -254,12 +254,13 @@ export function importBackup(data: unknown): number | null | 'refused' {
     })
     count++
   }
-  kept = write(KEYS.presets, sets) && kept
   const merged = [...recents()]
   for (const recent of Array.isArray(backup.recents) ? backup.recents : []) {
     if (isSource(recent?.source) && !merged.some((r) => sameSource(r.source, recent.source)))
       merged.push({ source: recent.source, name: String(recent.name ?? ''), at: Number(recent.at) || 0 })
   }
+  let kept = write(KEYS.favorites, favs)
+  kept = write(KEYS.presets, sets) && kept
   kept = write(KEYS.recents, merged.sort((a, b) => b.at - a.at).slice(0, MAX_RECENTS)) && kept
   // A backup without relay settings keeps this browser's relay.
   if (backup.preferences && typeof backup.preferences === 'object')

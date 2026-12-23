@@ -87,6 +87,18 @@ test('a favourite Regie could not have saved is refused', () => {
   expect(library.recents()).toEqual([{ source: twitch('tarik'), name: '', at: 0 }])
 })
 
+test('a file that cannot be read whole changes nothing', () => {
+  const presets = [{ name: 'Finals', hash: 'tarik' }]
+  // An entry without a platform is left out, like any other Regie could not have saved.
+  expect(library.importBackup(backup({ presets, recents: [{ source: { id: 'tarik' } }] }))).toBe(1)
+  expect(library.recents()).toEqual([])
+  saved.clear()
+  // A name that has no text form.
+  const recents = [{ source: twitch('tarik'), name: { toString: 1 } }]
+  expect(() => library.importBackup(backup({ presets, recents }))).toThrow()
+  expect(saved.size).toBe(0)
+})
+
 test('a storage that refuses is reported, not taken for saved', () => {
   full = true
   expect(library.savePreset('Finals', 'tarik')).toBe(false)
