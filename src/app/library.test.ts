@@ -104,6 +104,7 @@ test('a storage that refuses is reported, not taken for saved', () => {
   expect(library.savePreset('Finals', 'tarik')).toBe(false)
   expect(library.toggleFavorite(twitch('tarik'), 'tarik')).toBeNull()
   expect(library.importBackup(backup({ favorites: [{ source: twitch('tarik'), name: 'tarik' }] }))).toBe('refused')
+  expect(library.clearPreferences()).toBe(false)
 })
 
 test('a browser that blocks the storage can still export and reset', () => {

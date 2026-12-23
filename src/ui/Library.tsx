@@ -568,9 +568,9 @@ export function LibrarySheet(handle: Handle<{ store: Store }>) {
                 mix={[
                   keyStyle,
                   on('click', () => {
-                    library.clearPreferences()
-                    store.loadPreferences()
-                    store.toast('toast.prefsReset')
+                    const reset = library.clearPreferences()
+                    if (reset) store.loadPreferences()
+                    store.toast(reset ? 'toast.prefsReset' : 'toast.notSaved')
                   }),
                 ]}
               >

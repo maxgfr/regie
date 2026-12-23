@@ -141,6 +141,19 @@ test.describe('nothing is lost', () => {
     await expect(page.getByText('refused to keep it')).toBeVisible()
   })
 
+  test('a reset the browser refused is not announced as done', async ({ page }) => {
+    await page.goto('/#s=kk.one&m=manual')
+    await openLibrary(page, 'Data')
+    await page.evaluate(() => {
+      Storage.prototype.setItem = () => {
+        throw new DOMException('full', 'QuotaExceededError')
+      }
+    })
+    await page.getByRole('button', { name: 'Reset preferences' }).click()
+    await expect(page.getByText('refused to keep it')).toBeVisible()
+    await expect(page.getByText('Preferences reset')).toHaveCount(0)
+  })
+
   test('Regie opens in a browser that blocks the storage', async ({ page }) => {
     await page.addInitScript(() =>
       Object.defineProperty(window, 'localStorage', {

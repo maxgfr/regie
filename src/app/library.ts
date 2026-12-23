@@ -206,9 +206,12 @@ function relayPreferences(): Partial<Preferences> {
   return url || key ? { relayUrl: url, relayKey: key } : {}
 }
 
-/** Forgets the default settings. The relay is this machine's setup, not a preference: it stays. */
-export function clearPreferences() {
-  write(KEYS.preferences, relayPreferences())
+/**
+ * Forgets the default settings. The relay is this machine's setup, not a preference: it stays. Returns false
+ * when the browser refused to.
+ */
+export function clearPreferences(): boolean {
+  return write(KEYS.preferences, relayPreferences())
 }
 
 export function exportBackup(): Backup {
