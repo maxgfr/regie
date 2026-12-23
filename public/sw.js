@@ -1,43 +1,94 @@
-// Offline shell: the page and its assets are cached; streams always come from the network.
-const CACHE = 'regie-v3'
-// Bundled files carry a content hash in their name, and font files never change: those can come from the cache.
-const IMMUTABLE = /\/chunk-[a-z0-9]+\.(js|css)$|\.woff2$/
+// Offline shell: the page and its files are cached; streams always come from the network.
+//
+// A page and its files are kept together or not at all. The newest page is used once every file it names has
+// arrived; until then, or when the network takes too long, the last complete one is.
+const CACHE = 'regie-v4'
+// maxgfr.github.io serves many apps from one origin, and Cache Storage belongs to the origin: this worker only
+// ever touches the caches named after this app.
+const OURS = 'regie-'
+/** How long a page may take before the kept one is shown instead. */
+const PATIENCE = 3000
 
-self.addEventListener('install', () => self.skipWaiting())
-self.addEventListener('activate', (event) => {
+const SCOPE = self.registration.scope
+/** Bundled files carry a content hash in their name: the same address never changes. */
+const isBundle = (url) => /\/chunk-[a-z0-9]+\.(js|css)$/.test(url)
+/** Font files never change either. */
+const isImmutable = (url) => isBundle(url) || url.endsWith('.woff2')
+
+/** Keeps a page with every file it names. Throws, and keeps nothing of it, when one is missing. */
+async function keep(response) {
+  const cache = await caches.open(CACHE)
+  const html = await response.clone().text()
+  const before = await cache.match(SCOPE)
+  if (before && (await before.text()) === html) return
+  const files = [...html.matchAll(/\s(?:src|href)="([^"]+)"/g)]
+    .map((match) => new URL(match[1], SCOPE).href)
+    .filter((url) => url.startsWith(SCOPE) && url !== SCOPE)
+  await Promise.all(
+    files.map(async (url) => {
+      if (isImmutable(url) && (await cache.match(url))) return
+      const file = await fetch(url)
+      if (!file.ok) throw new Error(`${url}: ${file.status}`)
+      await cache.put(url, file)
+    }),
+  )
+  await cache.put(SCOPE, response)
+  // What earlier versions left behind, only now that this one is complete.
+  for (const request of await cache.keys()) {
+    if (isBundle(request.url) && !files.includes(request.url)) await cache.delete(request)
+  }
+  for (const key of await caches.keys()) {
+    if (key.startsWith(OURS) && key !== CACHE) await caches.delete(key)
+  }
+}
+
+self.addEventListener('install', (event) => {
+  self.skipWaiting()
+  // The page of the first visit loaded before this worker: it is kept from here, so the second visit can be offline.
   event.waitUntil(
-    caches
-      .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
-      .then(() => self.clients.claim()),
+    fetch(SCOPE, { cache: 'no-cache' })
+      .then((response) => (response.ok ? keep(response) : undefined))
+      .catch(() => undefined),
   )
 })
+self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()))
 
-const store = (request, response) => {
-  if (response.ok) {
-    const copy = response.clone()
-    caches.open(CACHE).then((cache) => cache.put(request, copy))
+async function page(event) {
+  const cache = await caches.open(CACHE)
+  const kept = await cache.match(SCOPE)
+  const fresh = fetch(event.request).then(async (response) => {
+    if (response.status >= 500 && kept) throw new Error(String(response.status))
+    if (!response.ok) return response
+    const stored = keep(response.clone())
+    // With nothing to fall back on, the page doesn't wait for its own files.
+    if (kept) await stored
+    else event.waitUntil(stored.catch(() => undefined))
+    return response
+  })
+  event.waitUntil(fresh.catch(() => undefined))
+  if (!kept) return fresh
+  const patience = new Promise((resolve) => setTimeout(() => resolve(kept.clone()), PATIENCE))
+  return Promise.race([fresh.catch(() => kept.clone()), patience])
+}
+
+async function file(event) {
+  const { request } = event
+  const cache = await caches.open(CACHE)
+  if (isImmutable(request.url)) {
+    const kept = await cache.match(request.url)
+    if (kept) return kept
   }
-  return response
+  try {
+    const response = await fetch(request)
+    if (response.ok) event.waitUntil(cache.put(request.url, response.clone()))
+    return response
+  } catch {
+    return (await cache.match(request.url)) ?? Response.error()
+  }
 }
 
 self.addEventListener('fetch', (event) => {
-  const request = event.request
-  const url = new URL(request.url)
-  if (request.method !== 'GET' || url.origin !== self.location.origin) return
-  if (IMMUTABLE.test(url.pathname)) {
-    event.respondWith(caches.match(request).then((cached) => cached || fetch(request).then((r) => store(request, r))))
-    return
-  }
-  // Everything else (the page, manifest, icons, font list): network first, so a new version shows up at
-  // once; the cache only covers offline use.
-  event.respondWith(
-    fetch(request)
-      .then((response) => store(request, response))
-      .catch(() =>
-        caches
-          .match(request)
-          .then((cached) => cached || (request.mode === 'navigate' ? caches.match('./') : Response.error())),
-      ),
-  )
+  const { request } = event
+  if (request.method !== 'GET' || !request.url.startsWith(SCOPE)) return
+  event.respondWith(request.mode === 'navigate' ? page(event) : file(event))
 })
