@@ -16,8 +16,9 @@ export const EXTENSION_SOURCE = 'regie-extension'
 export const RELAY_MESSAGE = 'regie-relay'
 /** The base the worker resolves request paths against; it never leaves the extension. */
 export const EXTENSION_BASE = 'https://regie-extension.invalid'
-/** Pages the extension serves: Regie on GitHub Pages, the dev server and the preview. */
+/** Pages the extension serves: Regie's site, its address before it had its own domain, the dev server and the preview. */
 export const EXTENSION_ORIGINS: readonly string[] = [
+  'https://regie.maxgfr.fr',
   'https://maxgfr.github.io',
   'http://localhost:5173',
   'http://localhost:4173',

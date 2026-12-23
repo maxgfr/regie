@@ -20,7 +20,7 @@ bun run relay      # http://127.0.0.1:7878
 
 Then open Regie's help sheet, set the relay to `http://localhost:7878` and check it says it is connected.
 
-**Chrome asks once for local network access.** A page served over https (`maxgfr.github.io`) that talks to `localhost` triggers Chrome's "Look for and connect to devices on your local network" prompt. Allow it; the relay answers the preflight with `Access-Control-Allow-Private-Network: true`. If you denied it, re-allow it in the site settings.
+**Chrome asks once for local network access.** A page served over https (`regie.maxgfr.fr`) that talks to `localhost` triggers Chrome's "Look for and connect to devices on your local network" prompt. Allow it; the relay answers the preflight with `Access-Control-Allow-Private-Network: true`. If you denied it, re-allow it in the site settings.
 
 ## Run it with Docker
 
@@ -35,15 +35,15 @@ The image has Bun, yt-dlp and ffmpeg, and listens on `0.0.0.0`. **Set `RELAY_KEY
 
 ## Settings
 
-| Variable             | Default                                                                | Meaning                                                                                     |
-| -------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `PORT`               | `7878`                                                                 | Port.                                                                                       |
-| `HOST`               | `127.0.0.1` (`0.0.0.0` in Docker)                                      | Interface to listen on.                                                                     |
-| `ORIGINS`            | `https://maxgfr.github.io,http://localhost:5173,http://localhost:4173` | Pages allowed by CORS, comma-separated.                                                     |
-| `RELAY_KEY`          | none                                                                   | When set, every request needs `?key=<RELAY_KEY>` (401 otherwise).                           |
-| `TWITCH_PROXY`       | none                                                                   | An HTTP proxy for Twitch's token, usher and playlist requests (see below).                  |
-| `TWITCH_PLAYER_TYPE` | `popout`                                                               | Player type of Twitch's main stream: `site`, `popout`, `embed`, `mobile_web` or `autoplay`. |
-| `WINDOW_S`           | `180`                                                                  | Seconds of live stream kept, so delays between streams can be lined up.                     |
+| Variable             | Default                                                                                        | Meaning                                                                                     |
+| -------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `PORT`               | `7878`                                                                                         | Port.                                                                                       |
+| `HOST`               | `127.0.0.1` (`0.0.0.0` in Docker)                                                              | Interface to listen on.                                                                     |
+| `ORIGINS`            | `https://regie.maxgfr.fr,https://maxgfr.github.io,http://localhost:5173,http://localhost:4173` | Pages allowed by CORS, comma-separated.                                                     |
+| `RELAY_KEY`          | none                                                                                           | When set, every request needs `?key=<RELAY_KEY>` (401 otherwise).                           |
+| `TWITCH_PROXY`       | none                                                                                           | An HTTP proxy for Twitch's token, usher and playlist requests (see below).                  |
+| `TWITCH_PLAYER_TYPE` | `popout`                                                                                       | Player type of Twitch's main stream: `site`, `popout`, `embed`, `mobile_web` or `autoplay`. |
+| `WINDOW_S`           | `180`                                                                                          | Seconds of live stream kept, so delays between streams can be lined up.                     |
 
 ## Twitch ads
 

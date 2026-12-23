@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 
 /** The service worker, run as the browser runs it, with a cache and a network held in memory. */
 
-const SCOPE = 'https://maxgfr.github.io/regie/'
+const SCOPE = 'https://regie.maxgfr.fr/'
 const code = readFileSync(new URL('../../public/sw.js', import.meta.url), 'utf8')
 
 type Handler = (event: unknown) => void
@@ -164,7 +164,14 @@ test('a complete update is used, and the old files are let go', async () => {
   expect(kept).not.toContain(`${SCOPE}chunk-one.js`)
 })
 
-test('the origin is shared: the caches and pages of other sites are left alone', async () => {
+test('the move page is neither answered by the app nor kept in its place', async () => {
+  const b = browser()
+  b.publish('one')
+  await b.install()
+  expect((await b.load('./move.html')).handled).toBe(false)
+})
+
+test('the caches and pages of other sites are left alone', async () => {
   const b = browser()
   b.stores.set('cursus-v3', new Map([['https://maxgfr.github.io/cursus/', new Response('cursus')]]))
   b.stores.set('regie-v3', new Map())

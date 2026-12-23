@@ -3,13 +3,15 @@
 // A page and its files are kept together or not at all. The newest page is used once every file it names has
 // arrived; until then, or when the network takes too long, the last complete one is.
 const CACHE = 'regie-v4'
-// maxgfr.github.io serves many apps from one origin, and Cache Storage belongs to the origin: this worker only
-// ever touches the caches named after this app.
+// Cache Storage belongs to the origin, which many apps shared before the site had its own domain: this worker
+// only ever touches the caches named after this app.
 const OURS = 'regie-'
 /** How long a page may take before the kept one is shown instead. */
 const PATIENCE = 3000
 
 const SCOPE = self.registration.scope
+/** A page of its own, not the app: it copies the data of the site's old address. */
+const MOVE = `${SCOPE}move.html`
 /** Bundled files carry a content hash in their name: the same address never changes. */
 const isBundle = (url) => /\/chunk-[a-z0-9]+\.(js|css)$/.test(url)
 /** Font files never change either. */
@@ -101,6 +103,6 @@ async function file(event) {
 
 self.addEventListener('fetch', (event) => {
   const { request } = event
-  if (request.method !== 'GET' || !request.url.startsWith(SCOPE)) return
+  if (request.method !== 'GET' || !request.url.startsWith(SCOPE) || request.url.startsWith(MOVE)) return
   event.respondWith(request.mode === 'navigate' ? page(event) : file(event))
 })

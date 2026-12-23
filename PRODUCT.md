@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-Bun + TypeScript + Remix 3 (`remix/component`, rendered entirely in the browser with `createRoot`). Bun's HTML bundler, Biome, `bun test`, Playwright. Static build deployed to GitHub Pages at `https://maxgfr.github.io/regie/`. Chosen by the owner: "Bun, TS and a recently released framework".
+Bun + TypeScript + Remix 3 (`remix/component`, rendered entirely in the browser with `createRoot`). Bun's HTML bundler, Biome, `bun test`, Playwright. Static build deployed to GitHub Pages at `https://regie.maxgfr.fr/`. Chosen by the owner: "Bun, TS and a recently released framework".
 
 ## Users
 

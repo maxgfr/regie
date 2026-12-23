@@ -65,19 +65,19 @@ test('a Kick replay keeps its video, in a link and for the relay', () => {
   expect(canonicalize(sourcePage(REPLAY))).toMatchObject({ kind: 'vod', id: REPLAY.id })
   // Kick's own player takes channels only: nothing is embedded in its place.
   expect(needsRelay(REPLAY)).toBe(true)
-  expect(embedUrl(REPLAY, { host: 'maxgfr.github.io', muted: true })).toBeNull()
-  expect(chatUrl(REPLAY, 'maxgfr.github.io')).toBeNull()
+  expect(embedUrl(REPLAY, { host: 'regie.maxgfr.fr', muted: true })).toBeNull()
+  expect(chatUrl(REPLAY, 'regie.maxgfr.fr')).toBeNull()
   expect(capabilities(REPLAY)).toMatchObject({ mute: false, seek: false, chat: false })
   expect(capabilities(REPLAY, true)).toMatchObject({ mute: true, volume: true, seek: true })
 })
 
 describe('embedUrl', () => {
-  const options = { host: 'maxgfr.github.io', muted: true }
+  const options = { host: 'regie.maxgfr.fr', muted: true }
 
   test('Twitch needs the parent domain', () => {
     const url = new URL(embedUrl({ platform: 'twitch', kind: 'live', id: 'shroud' }, options) ?? '')
     expect(url.origin).toBe('https://player.twitch.tv')
-    expect(url.searchParams.get('parent')).toBe('maxgfr.github.io')
+    expect(url.searchParams.get('parent')).toBe('regie.maxgfr.fr')
     expect(url.searchParams.get('channel')).toBe('shroud')
     expect(url.searchParams.get('muted')).toBe('true')
   })
@@ -105,11 +105,11 @@ describe('embedUrl', () => {
   })
 
   test('chat iframes carry the embedding domain', () => {
-    expect(chatUrl({ platform: 'twitch', kind: 'live', id: 'shroud' }, 'maxgfr.github.io')).toBe(
-      'https://www.twitch.tv/embed/shroud/chat?parent=maxgfr.github.io&darkpopout',
+    expect(chatUrl({ platform: 'twitch', kind: 'live', id: 'shroud' }, 'regie.maxgfr.fr')).toBe(
+      'https://www.twitch.tv/embed/shroud/chat?parent=regie.maxgfr.fr&darkpopout',
     )
-    expect(chatUrl({ platform: 'youtube', kind: 'live', id: 'jfKfPfyJRdk' }, 'maxgfr.github.io')).toContain(
-      'embed_domain=maxgfr.github.io',
+    expect(chatUrl({ platform: 'youtube', kind: 'live', id: 'jfKfPfyJRdk' }, 'regie.maxgfr.fr')).toContain(
+      'embed_domain=regie.maxgfr.fr',
     )
     expect(chatUrl({ platform: 'twitch', kind: 'vod', id: '1' }, 'h')).toBeNull()
   })

@@ -5,7 +5,7 @@
   "description": "A control room for watching several streams at once: Twitch, YouTube, Kick, TikTok side by side, one on air, delays lined up, chats merged, sound away from ads. Static, anonymous, no account.",
   "license": "MIT",
   "author": "maxgfr",
-  "homepage": "https://maxgfr.github.io/regie/",
+  "homepage": "https://regie.maxgfr.fr/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/maxgfr/regie.git"

@@ -8,7 +8,7 @@
     },
     "condition": {
       "requestDomains": ["ttvnw.net", "cloudfront.net", "live-video.net", "googlevideo.com"],
-      "initiatorDomains": ["maxgfr.github.io", "localhost"],
+      "initiatorDomains": ["regie.maxgfr.fr", "maxgfr.github.io", "localhost"],
       "resourceTypes": ["xmlhttprequest"]
     }
   }

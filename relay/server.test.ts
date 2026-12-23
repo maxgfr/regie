@@ -47,13 +47,18 @@ describe('sources', () => {
 
 describe('HTTP contract', () => {
   test('health', async () => {
-    const response = await get(open, '/health', { Origin: 'https://maxgfr.github.io' })
+    const response = await get(open, '/health', { Origin: 'https://regie.maxgfr.fr' })
     expect(response.status).toBe(200)
-    expect(response.headers.get('Access-Control-Allow-Origin')).toBe('https://maxgfr.github.io')
+    expect(response.headers.get('Access-Control-Allow-Origin')).toBe('https://regie.maxgfr.fr')
     expect(response.headers.get('Access-Control-Expose-Headers')).toContain('X-Regie-Ad')
     const body = await response.json()
     expect(body).toMatchObject({ ok: true, version: 1 })
     expect('ytdlp' in body && 'ffmpeg' in body).toBe(true)
+  })
+
+  test("a page still open at the site's old address is answered", async () => {
+    const response = await get(open, '/health', { Origin: 'https://maxgfr.github.io' })
+    expect(response.headers.get('Access-Control-Allow-Origin')).toBe('https://maxgfr.github.io')
   })
 
   test('CORS only for listed origins', async () => {
@@ -76,9 +81,9 @@ describe('HTTP contract', () => {
   })
 
   test('RELAY_KEY: every route needs ?key=, errors keep CORS', async () => {
-    const missing = await get(keyed, '/health', { Origin: 'https://maxgfr.github.io' })
+    const missing = await get(keyed, '/health', { Origin: 'https://regie.maxgfr.fr' })
     expect(missing.status).toBe(401)
-    expect(missing.headers.get('Access-Control-Allow-Origin')).toBe('https://maxgfr.github.io')
+    expect(missing.headers.get('Access-Control-Allow-Origin')).toBe('https://regie.maxgfr.fr')
     expect((await get(keyed, '/health?key=wrong')).status).toBe(401)
     expect((await get(keyed, '/s/abc/def')).status).toBe(401)
     expect((await get(keyed, '/health?key=secret')).status).toBe(200)

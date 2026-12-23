@@ -24,12 +24,18 @@
     "https://*.live-video.net/*",
     "https://www.youtube.com/*",
     "https://*.googlevideo.com/*",
+    "https://regie.maxgfr.fr/*",
     "https://maxgfr.github.io/*",
     "http://localhost/*"
   ],
   "content_scripts": [
     {
-      "matches": ["https://maxgfr.github.io/regie/*", "http://localhost:5173/*", "http://localhost:4173/*"],
+      "matches": [
+        "https://regie.maxgfr.fr/*",
+        "https://maxgfr.github.io/regie/*",
+        "http://localhost:5173/*",
+        "http://localhost:4173/*"
+      ],
       "js": ["bridge.js"],
       "run_at": "document_start"
     },

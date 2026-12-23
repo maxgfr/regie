@@ -1,7 +1,7 @@
 import { cp, mkdir, rm } from 'node:fs/promises'
 import { fontCss, fontFiles } from './fonts.ts'
 
-/** Static build for GitHub Pages: relative asset paths, so it works under `/regie/` and locally. */
+/** Static build for GitHub Pages: relative asset paths, so it works at the root of its domain and locally. */
 await rm('dist', { recursive: true, force: true })
 const result = await Bun.build({
   entrypoints: ['./index.html'],

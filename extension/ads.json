@@ -18,7 +18,7 @@
         "tq-tungsten.com",
         "d3qpnbd0lnus53.cloudfront.net"
       ],
-      "initiatorDomains": ["maxgfr.github.io", "localhost", "twitch.tv", "youtube-nocookie.com"]
+      "initiatorDomains": ["regie.maxgfr.fr", "maxgfr.github.io", "localhost", "twitch.tv", "youtube-nocookie.com"]
     }
   },
   {
@@ -27,7 +27,7 @@
     "action": { "type": "block" },
     "condition": {
       "regexFilter": "^https://(www\\.)?youtube(-nocookie)?\\.com/(api/stats/ads|pagead/|get_midroll_|ptracking)",
-      "initiatorDomains": ["maxgfr.github.io", "localhost", "youtube-nocookie.com"]
+      "initiatorDomains": ["regie.maxgfr.fr", "maxgfr.github.io", "localhost", "youtube-nocookie.com"]
     }
   }
 ]

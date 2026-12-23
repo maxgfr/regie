@@ -33,7 +33,8 @@ export function configFromEnv(env: Record<string, string | undefined> = process.
     port: Number(env.PORT) || 7878,
     host: env.HOST || '127.0.0.1',
     origins: new Set(
-      (env.ORIGINS ?? 'https://maxgfr.github.io,http://localhost:5173,http://localhost:4173')
+      // The second is the site's address before it had its own domain.
+      (env.ORIGINS ?? 'https://regie.maxgfr.fr,https://maxgfr.github.io,http://localhost:5173,http://localhost:4173')
         .split(',')
         .map((origin) => origin.trim().replace(/\/$/, ''))
         .filter(Boolean),

@@ -2,7 +2,7 @@
 
 **A control room for watching several streams at once.** Put Twitch, YouTube, Kick, TikTok, Vimeo, Dailymotion and direct HLS/MP4 streams side by side. One stream has the sound and one takes the main monitor. Regie lines up the delays between streams and keeps the chats beside them.
 
-**[maxgfr.github.io/regie](https://maxgfr.github.io/regie/)**: static, no account, no tracking. An optional [relay](#ad-free-relay-optional) you run yourself removes the ads.
+**[regie.maxgfr.fr](https://regie.maxgfr.fr/)**: static, no account, no tracking. An optional [relay](#ad-free-relay-optional) you run yourself removes the ads.
 
 Built for the evening when a tournament runs on five channels at once: the main cast and four player POVs, all with sound, each a few seconds out of step.
 
@@ -102,7 +102,7 @@ docker build -f relay/Dockerfile -t regie-relay .
 docker run -p 7878:7878 -e RELAY_KEY="$(openssl rand -hex 16)" regie-relay
 ```
 
-Then open Regie's help sheet, enter the relay's address (and key, if any), and check it says Connected. Chrome asks once to let `maxgfr.github.io` reach your local network: allow it.
+Then open Regie's help sheet, enter the relay's address (and key, if any), and check it says Connected. Chrome asks once to let `regie.maxgfr.fr` reach your local network: allow it.
 
 These settings stay in this browser, never in the URL: a shared link plays with or without a relay. Without a reachable relay, every tile keeps its official embed, and a relayed tile that doesn't start falls back to its embed in place.
 
@@ -162,17 +162,17 @@ Each push to `main` that changes something for users is released: the version co
 
 What it asks for, and why:
 
-| Permission                                                         | Why                                                                                                                                                       |
-| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `gql.twitch.tv`, `usher.ttvnw.net`, `*.ttvnw.net`                  | The anonymous playback token and the playlists, as the relay asks for them.                                                                               |
-| `*.cloudfront.net`                                                 | Twitch also serves playlists and segments from CloudFront.                                                                                                |
-| `kick.com`, `*.live-video.net`                                     | Kick's public channel and video API, and its playlists.                                                                                                   |
-| `www.youtube.com`, `*.googlevideo.com`                             | YouTube's player API (asked as its iOS app, which gets HLS), the playlists and the segments.                                                              |
-| `declarativeNetRequest`                                            | Adds `Access-Control-Allow-Origin` to Twitch's video responses for Regie's pages, and blocks ad networks for Regie, twitch.tv and Regie's YouTube embeds. |
-| `maxgfr.github.io`, `localhost:5173`, `localhost:4173` (scripts)   | The bridge between Regie's page and the extension, and the visible-tab fix in Twitch's player there.                                                      |
-| `www.twitch.tv`, `m.twitch.tv` (scripts, a stylesheet)             | Regie's player on channel and video pages, Twitch's player worker started with the engine first, and twitch.tv's ad slots hidden.                         |
-| `www.youtube-nocookie.com/embed`, `www.youtube.com/embed` (script) | Takes the ad placements out of YouTube's player data, only when the embed is inside Regie.                                                                |
-| `player.twitch.tv` (script)                                        | The visible-tab fix runs there, and acts only when the player is embedded in Regie.                                                                       |
+| Permission                                                                                             | Why                                                                                                                                                       |
+| ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `gql.twitch.tv`, `usher.ttvnw.net`, `*.ttvnw.net`                                                      | The anonymous playback token and the playlists, as the relay asks for them.                                                                               |
+| `*.cloudfront.net`                                                                                     | Twitch also serves playlists and segments from CloudFront.                                                                                                |
+| `kick.com`, `*.live-video.net`                                                                         | Kick's public channel and video API, and its playlists.                                                                                                   |
+| `www.youtube.com`, `*.googlevideo.com`                                                                 | YouTube's player API (asked as its iOS app, which gets HLS), the playlists and the segments.                                                              |
+| `declarativeNetRequest`                                                                                | Adds `Access-Control-Allow-Origin` to Twitch's video responses for Regie's pages, and blocks ad networks for Regie, twitch.tv and Regie's YouTube embeds. |
+| `regie.maxgfr.fr` and its old address `maxgfr.github.io`, `localhost:5173`, `localhost:4173` (scripts) | The bridge between Regie's page and the extension, and the visible-tab fix in Twitch's player there.                                                      |
+| `www.twitch.tv`, `m.twitch.tv` (scripts, a stylesheet)                                                 | Regie's player on channel and video pages, Twitch's player worker started with the engine first, and twitch.tv's ad slots hidden.                         |
+| `www.youtube-nocookie.com/embed`, `www.youtube.com/embed` (script)                                     | Takes the ad placements out of YouTube's player data, only when the embed is inside Regie.                                                                |
+| `player.twitch.tv` (script)                                                                            | The visible-tab fix runs there, and acts only when the player is embedded in Regie.                                                                       |
 
 It reads no cookies and sends no account: like the relay, everything stays anonymous.
 
