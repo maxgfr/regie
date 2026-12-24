@@ -22,8 +22,24 @@ export function saveLocale(next: Locale) {
   }
 }
 
+/** `?lang=fr` in the address, as the French page links here: the language of this visit, never saved. */
+function askedLang(): Locale | null {
+  const asked = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('lang')
+  return asked === 'en' || asked === 'fr' ? asked : null
+}
+
+/** Takes `?lang=` out of the address: a language picked here wins over it, after a reload too. */
+function forgetAskedLang(): void {
+  const url = new URL(location.href)
+  if (!url.searchParams.has('lang')) return
+  url.searchParams.delete('lang')
+  history.replaceState(history.state, '', url)
+}
+
 /** English until French is picked: the browser's own language is not followed. */
 function initialLocale(): Locale {
+  const asked = askedLang()
+  if (asked) return asked
   const saved = savedLocale()
   return saved === 'fr' ? saved : 'en'
 }
@@ -31,6 +47,7 @@ function initialLocale(): Locale {
 export let locale: Locale = initialLocale()
 
 export function setLocale(next: Locale) {
+  forgetAskedLang()
   locale = next
   saveLocale(next)
   document.documentElement.lang = next
