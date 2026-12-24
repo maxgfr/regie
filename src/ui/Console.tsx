@@ -22,6 +22,7 @@ import { t } from '../i18n/index.ts'
 import { parseSource } from '../platforms/parse.ts'
 import { Fader, groupStyle, Key, keyStyle } from './controls.tsx'
 import { Icon } from './Icon.tsx'
+import { LanguageKeys } from './LanguageKeys.tsx'
 import { openMiniRegie, pipSupported } from './pip.ts'
 import { install } from './pwa.ts'
 
@@ -316,6 +317,14 @@ export function Console(handle: Handle<{ store: Store; inputRef: (node: HTMLInpu
                 onPress={() => store.seekAll(10)}
               />
             </div>
+          </div>
+        )}
+
+        {/* With no monitor yet, the test card has these keys. */}
+        {tiles.length > 0 && (
+          <div mix={groupStyle}>
+            <span class="silk">{t('help.language')}</span>
+            <LanguageKeys store={store} stacked />
           </div>
         )}
 

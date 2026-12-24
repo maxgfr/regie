@@ -3,9 +3,10 @@ import type { Handle } from 'remix/component'
 import { css, on } from 'remix/component'
 import type { Store } from '../app/store.ts'
 import { normalizeRelayBase } from '../core/relay.ts'
-import { type Locale, locale, type MessageKey, setLocale, t } from '../i18n/index.ts'
+import { locale, type MessageKey, t } from '../i18n/index.ts'
 import { keyStyle } from './controls.tsx'
 import { Icon } from './Icon.tsx'
+import { LanguageKeys } from './LanguageKeys.tsx'
 
 /** Side panels dock beside the wall, like the chat: nothing may cover a player (Twitch won't autoplay it). */
 export const sheetStyle = css({
@@ -64,7 +65,6 @@ export const sheetStyle = css({
   },
   '& .note': { marginTop: '10px', color: 'var(--dim)', fontSize: '13px' },
   '& .note a': { color: 'inherit' },
-  '& .languages': { display: 'flex', gap: '4px' },
   '& form': { display: 'flex', gap: '6px', marginBottom: '14px' },
   '& form input': {
     flex: '1 1 auto',
@@ -289,25 +289,7 @@ export function HelpSheet(handle: Handle<{ store: Store }>) {
       <h3>{t('help.platforms')}</h3>
       <p>{t('help.platformsText')}</p>
       <h3>{t('help.language')}</h3>
-      <div class="languages">
-        {(['en', 'fr'] as Locale[]).map((code) => (
-          <button
-            key={code}
-            type="button"
-            aria-pressed={locale === code}
-            data-tone="white"
-            mix={[
-              keyStyle,
-              on('click', () => {
-                setLocale(code)
-                store.changed(false)
-              }),
-            ]}
-          >
-            {code === 'en' ? 'English' : 'Français'}
-          </button>
-        ))}
-      </div>
+      <LanguageKeys store={store} />
       <p class="note">
         <a href={locale === 'fr' ? './about/fr/' : './about/'} target="_blank" rel="noopener">
           {t('help.about')}

@@ -4,6 +4,7 @@ import type { Store } from '../app/store.ts'
 import type { Source } from '../core/types.ts'
 import { t } from '../i18n/index.ts'
 import { parseSource } from '../platforms/parse.ts'
+import { LanguageKeys } from './LanguageKeys.tsx'
 
 /** The test card: 75% colour bars, the reverse-blue strip and a pluge, with the identity box in the middle. */
 const BARS = ['#bfbfbf', '#bfbf00', '#00bfbf', '#00bf00', '#bf00bf', '#bf0000', '#0000bf']
@@ -64,6 +65,7 @@ const cardStyle = css({
     border: '2px solid #e6e8e3',
     boxShadow: '0 20px 60px rgba(0,0,0,0.7)',
   },
+  '& .head': { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' },
   '& h1': {
     margin: 0,
     display: 'flex',
@@ -163,10 +165,13 @@ export function EmptyState(handle: Handle<{ store: Store }>) {
       <div class="ident">
         <div class="ring" aria-hidden="true" />
         <div class="box">
-          <h1 id="empty-title">
-            <span class="lamp" aria-hidden="true" />
-            {t('empty.title')}
-          </h1>
+          <div class="head">
+            <h1 id="empty-title">
+              <span class="lamp" aria-hidden="true" />
+              {t('empty.title')}
+            </h1>
+            <LanguageKeys store={store} />
+          </div>
           <p class="lede">{t('empty.lede')}</p>
           <form
             mix={on('submit', (event) => {
