@@ -86,6 +86,25 @@ function write(key: string, value: unknown): boolean {
   }
 }
 
+/** Writes every value or none: when the storage refuses one, those already written get back what they held. */
+function writeAll(entries: [string, unknown][]): boolean {
+  const written: [string, string | null][] = []
+  for (const [key, value] of entries) {
+    try {
+      const before = localStorage.getItem(key)
+      localStorage.setItem(key, JSON.stringify(value))
+      written.push([key, before])
+    } catch {
+      for (const [done, before] of written) {
+        if (before === null) localStorage.removeItem(done)
+        else localStorage.setItem(done, before)
+      }
+      return false
+    }
+  }
+  return true
+}
+
 const sameSource = (a: Source, b: Source) => a.platform === b.platform && a.kind === b.kind && a.id === b.id
 
 /** A source Regie could have saved: an imported file may hold anything, a `javascript:` address included. */
@@ -265,12 +284,15 @@ export function importBackup(data: unknown): number | null | 'refused' {
     if (isSource(recent?.source) && !merged.some((r) => sameSource(r.source, recent.source)))
       merged.push({ source: recent.source, name: String(recent.name ?? ''), at: Number(recent.at) || 0 })
   }
-  let kept = write(KEYS.favorites, favs)
-  kept = write(KEYS.presets, sets) && kept
-  kept = write(KEYS.recents, merged.sort((a, b) => b.at - a.at).slice(0, MAX_RECENTS)) && kept
+  const entries: [string, unknown][] = [
+    [KEYS.favorites, favs],
+    [KEYS.presets, sets],
+    [KEYS.recents, merged.sort((a, b) => b.at - a.at).slice(0, MAX_RECENTS)],
+  ]
   // A backup without relay settings keeps this browser's relay.
   if (backup.preferences && typeof backup.preferences === 'object')
-    kept = write(KEYS.preferences, { ...relayPreferences(), ...backup.preferences }) && kept
+    entries.push([KEYS.preferences, { ...relayPreferences(), ...backup.preferences }])
+  if (!writeAll(entries)) return 'refused'
   if (backup.locale === 'en' || backup.locale === 'fr') saveLocale(backup.locale)
-  return kept ? count : 'refused'
+  return count
 }

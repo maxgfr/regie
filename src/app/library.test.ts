@@ -109,6 +109,28 @@ test('a storage that refuses is reported, not taken for saved', () => {
   expect(library.clearPreferences()).toBe(false)
 })
 
+test('an import the browser cannot keep whole changes nothing', () => {
+  library.savePreferences(decodeSession('#tarik&m=manual'))
+  library.savePreset('Finals', 'mine')
+  const before = new Map(saved)
+  // Room for the favourites, not for the setups.
+  use({
+    value: {
+      getItem: (key: string) => saved.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        if (value.length > 400) throw new DOMException('full', 'QuotaExceededError')
+        saved.set(key, value)
+      },
+      removeItem: (key: string) => void saved.delete(key),
+    },
+  })
+  const presets = Array.from({ length: 20 }, (_, n) => ({ name: `Setup ${n}`, hash: `tw.channel_${n}` }))
+  const favorites = [{ source: twitch('tarik'), name: 'tarik' }]
+  const whole = backup({ favorites, presets, preferences: { audioMode: 'solo' }, locale: 'fr' })
+  expect(library.importBackup(whole)).toBe('refused')
+  expect(saved).toEqual(before)
+})
+
 test('a browser that blocks the storage can still export and reset', () => {
   use({
     get: () => {
