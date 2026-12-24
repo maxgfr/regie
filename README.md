@@ -2,6 +2,10 @@
 
 **A control room for watching several streams at once.** Put Twitch, YouTube, Kick, TikTok, Vimeo, Dailymotion and direct HLS/MP4 streams side by side. One stream has the sound and one takes the main monitor. Regie lines up the delays between streams and keeps the chats beside them.
 
+[![Demo: four videos play side by side, one gets the sound and the main monitor, then two copies of the same film running 3 seconds apart are lined up](docs/demo.webp)](https://regie.maxgfr.fr/)
+
+<sub>Open films by the Blender Foundation stand in for the live streams: [Big Buck Bunny](https://commons.wikimedia.org/wiki/File:Big_Buck_Bunny_4K.webm) ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)), [Caminandes 3: Llamigos](https://commons.wikimedia.org/wiki/File:Caminandes_3_-_Llamigos_-_Blender_Animated_Short.webm) ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)) and [Caminandes 1: Llama Drama](https://commons.wikimedia.org/wiki/File:Caminandes-_Llama_Drama_-_Short_Movie.ogv) ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)).</sub>
+
 **[regie.maxgfr.fr](https://regie.maxgfr.fr/)**: static, no account, no tracking. An optional [relay](#ad-free-relay-optional) you run yourself removes the ads.
 
 Built for the evening when a tournament runs on five channels at once: the main cast and four player POVs, all with sound, each a few seconds out of step.
