@@ -320,8 +320,6 @@ export class Store extends TypedEventTarget<Events> {
   loadHash(hash: string) {
     const base = this.#base()
     this.#open(decodeSession(hash, base))
-    // The settings a link carries are its own: they don't become this browser's preferences.
-    this.#known = library.preferencesOf(this.session)
     this.#lastHash = encodeSession(this.session, base)
     this.changed(false)
     this.refreshInfo()
@@ -346,6 +344,9 @@ export class Store extends TypedEventTarget<Events> {
     this.chatLog = []
     this.#pending = []
     this.session = session
+    // The settings a wall comes with, from a link or put back, are its own: they don't become this browser's
+    // preferences.
+    this.#known = library.preferencesOf(session)
     this.domOrder = session.tiles.map((tile) => tile.id)
     this.runtime.clear()
     for (const tile of session.tiles) this.runtime.set(tile.id, this.#newRuntime(tile))
