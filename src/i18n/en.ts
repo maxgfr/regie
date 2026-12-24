@@ -174,7 +174,7 @@ export const en = {
   'library.noRecent': 'Streams you add appear here.',
   'library.clearRecent': 'Clear history',
   'library.dataText':
-    'Favourites, history, setups and preferences stay in this browser only. Export them to a file to keep them or move them to another browser.',
+    'Favourites, history, setups and preferences stay in this browser only. Export them to a file to keep them or move them to another browser. The file also holds the key of your relay as plain text, if you set one: keep it to yourself.',
   'library.export': 'Export',
   'library.import': 'Import a file',
   'library.resetPrefs': 'Reset preferences',

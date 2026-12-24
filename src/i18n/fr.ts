@@ -178,7 +178,7 @@ export const fr: Record<MessageKey, string> = {
   'library.noRecent': 'Les streams que vous ajoutez apparaissent ici.',
   'library.clearRecent': 'Effacer l’historique',
   'library.dataText':
-    'Favoris, historique, configs et préférences restent dans ce navigateur. Exportez-les dans un fichier pour les garder ou les passer à un autre navigateur.',
+    'Favoris, historique, configs et préférences restent dans ce navigateur. Exportez-les dans un fichier pour les garder ou les passer à un autre navigateur. Le fichier contient aussi la clé de votre relais en clair, si vous en avez mis une : gardez-le pour vous.',
   'library.export': 'Exporter',
   'library.import': 'Importer un fichier',
   'library.resetPrefs': 'Réinitialiser les préférences',
