@@ -52,6 +52,17 @@ test('importing a setup of the same name keeps both', () => {
   expect(library.presets()).toHaveLength(2)
 })
 
+test('a backup of one wall saved under two names brings both back', () => {
+  library.savePreset('Finals', 'tarik')
+  library.savePreset('Finals (2)', 'tarik')
+  const file = library.exportBackup()
+  saved.clear()
+  expect(library.importBackup(file)).toBe(2)
+  expect(library.presets().map((preset) => preset.name)).toContain('Finals')
+  expect(library.presets().map((preset) => preset.name)).toContain('Finals (2)')
+  expect(library.importBackup(file)).toBe(0)
+})
+
 test('bringing back a deleted setup keeps the one saved under its name since', () => {
   library.savePreset('Finals', 'mine')
   const deleted = library.presets()[0] as library.Preset

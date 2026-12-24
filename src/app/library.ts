@@ -265,13 +265,15 @@ export function importBackup(data: unknown): number | null | 'refused' {
     })
     count++
   }
-  const sets = presets()
+  const here = presets()
+  const sets = [...here]
   for (const preset of Array.isArray(backup.presets) ? backup.presets : []) {
     if (typeof preset?.name !== 'string' || typeof preset?.hash !== 'string') continue
     // Already here, maybe under the number an earlier import gave it.
     const known = (p: Preset) =>
       p.name === preset.name || (p.name.startsWith(`${preset.name} (`) && /\(\d+\)$/.test(p.name))
-    if (sets.some((p) => p.hash === preset.hash && known(p))) continue
+    if (here.some((p) => p.hash === preset.hash && known(p))) continue
+    if (sets.some((p) => p.hash === preset.hash && p.name === preset.name)) continue
     sets.unshift({
       name: freeName(preset.name, sets),
       hash: preset.hash,
