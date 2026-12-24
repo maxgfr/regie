@@ -63,6 +63,14 @@ test('a backup of one wall saved under two names brings both back', () => {
   expect(library.importBackup(file)).toBe(0)
 })
 
+test('a backup brings the setups back in their order', () => {
+  for (const name of ['First', 'Second', 'Third']) library.savePreset(name, name.toLowerCase())
+  const file = library.exportBackup()
+  saved.clear()
+  library.importBackup(file)
+  expect(library.presets().map((preset) => preset.name)).toEqual(['Third', 'Second', 'First'])
+})
+
 test('bringing back a deleted setup keeps the one saved under its name since', () => {
   library.savePreset('Finals', 'mine')
   const deleted = library.presets()[0] as library.Preset

@@ -267,7 +267,8 @@ export function importBackup(data: unknown): number | null | 'refused' {
   }
   const here = presets()
   const sets = [...here]
-  for (const preset of Array.isArray(backup.presets) ? backup.presets : []) {
+  // From the last one: each goes on top, as a setup just saved does.
+  for (const preset of Array.isArray(backup.presets) ? [...backup.presets].reverse() : []) {
     if (typeof preset?.name !== 'string' || typeof preset?.hash !== 'string') continue
     // Already here, maybe under the number an earlier import gave it.
     const known = (p: Preset) =>
