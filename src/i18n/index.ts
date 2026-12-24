@@ -22,11 +22,10 @@ export function saveLocale(next: Locale) {
   }
 }
 
+/** English until French is picked: the browser's own language is not followed. */
 function initialLocale(): Locale {
   const saved = savedLocale()
-  if (saved === 'en' || saved === 'fr') return saved
-  const language = (typeof navigator !== 'undefined' && navigator.language) || 'en'
-  return language.toLowerCase().startsWith('fr') ? 'fr' : 'en'
+  return saved === 'fr' ? saved : 'en'
 }
 
 export let locale: Locale = initialLocale()

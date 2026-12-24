@@ -187,11 +187,16 @@ test('the library saves setups in this browser', async ({ page }) => {
   await expect(page.locator('[data-tile]')).toHaveCount(2)
 })
 
-test('French is picked from the browser language', async ({ browser }) => {
+test('a French browser opens in English, and in French once it is picked', async ({ browser }) => {
   const context = await browser.newContext({ locale: 'fr-FR' })
   const page = await context.newPage()
   await offline(page)
   await page.goto('/')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  expect(await page.evaluate(() => localStorage.getItem('regie:locale'))).toBeNull()
+  await page.getByRole('button', { name: 'Help', exact: true }).click()
+  await page.getByRole('button', { name: 'Français' }).click()
+  await page.reload()
   await expect(page.getByText('Charger une config')).toBeVisible()
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
   await context.close()
