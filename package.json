@@ -26,16 +26,16 @@
     "endpoints": "bun scripts/endpoints.ts"
   },
   "dependencies": {
-    "@fontsource/barlow": "5.3.1",
-    "@fontsource/barlow-condensed": "5.3.1",
-    "@fontsource/jetbrains-mono": "5.3.1",
+    "@fontsource/barlow": "6.0.0",
+    "@fontsource/barlow-condensed": "6.0.0",
+    "@fontsource/jetbrains-mono": "6.0.0",
     "hls.js": "1.7.5",
-    "lucide": "1.94.0",
+    "lucide": "1.96.0",
     "remix": "3.5.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
-    "@biomejs/biome": "2.6.11",
+    "@biomejs/biome": "2.6.12",
     "@playwright/test": "1.66.1",
     "@types/bun": "1.5.0",
     "typescript": "7.1.2"
